@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""fenvix-step: the matcher behind the runner's `bash` wrapper (fenvix-bash; block D, D-1, D-8, D-9).
+
+    fenvix-step decide <script file>   prints shell assignments for the wrapper: fx_action=engine|plain and, for the
+                                       engine, fx_run, fx_runner, fx_project, fx_gate, fx_args
+    fenvix-step judge <engine exit>    after the engine on a gating run: prints stand or plain (D-8)
+
+The engine runs only when, in order (D-1): the repository, the workflow file of GITHUB_WORKFLOW_REF and GITHUB_JOB name
+a step of FENVIX_TEST_STEPS_B64; the script file equals its recorded command byte for byte; the command is a recognized
+form; the `node` first on the step's PATH is one of the engine's audited runtimes (fenvix-run `_AUDITED_RUNTIMES`); the
+step runs in the recorded working directory; and, on the move path, the repository's parallel switch is on (D-8).
+When the triple matches and a later condition fails, `engine not used: <reason>` goes to
+$RUNNER_TEMP/fenvix/not-used.txt (the job-completed hook sends it). "No step ran the recorded test command" (condition
+2) is written only when nothing more specific is there: every other step of the job fails it too.
+"""
+import base64, json, os, re, shlex, shutil, subprocess, sys
+
+FORMS = re.compile(r"^(npx vitest (run|--run)( [A-Za-z0-9_./:=@%+,-]+)*|node --test( [A-Za-z0-9_./:=@%+,-]+)*)\n?$")
+
+
+def out_dir():
+    return os.path.join(os.environ["RUNNER_TEMP"], "fenvix")
+
+
+def write_not_used(reason, weak=False):
+    d = out_dir()
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, "not-used.txt")
+    if weak and os.path.exists(p):
+        return
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(f"engine not used: {reason}\n")
+
+
+def audited_nodes(fenvix_run):
+    with open(fenvix_run, encoding="utf-8", errors="replace") as f:
+        m = re.search(r"^_AUDITED_RUNTIMES = \(([^)]*)\)", f.read(), re.M)
+    return [x for x in re.findall(r'"([^"]+)"', m.group(1)) if x.startswith("node")] if m else []
+
+
+def node_major(path_env):
+    node = shutil.which("node", path=path_env)
+    if not node:
+        return None
+    v = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
+    m = re.match(r"^v(\d+)\.", v)
+    return int(m.group(1)) if m else None
+
+
+def plain():
+    print("fx_action=plain")
+    return 0
+
+
+def decide(script):
+    env = os.environ
+    try:
+        steps = json.loads(base64.b64decode(env["FENVIX_TEST_STEPS_B64"]).decode("utf-8"))
+    except (KeyError, ValueError):
+        return plain()
+    repo = env.get("GITHUB_REPOSITORY", "")
+    ref = env.get("GITHUB_WORKFLOW_REF", "")
+    workflow = ref.rsplit("@", 1)[0]
+    workflow = workflow[len(repo) + 1:] if workflow.startswith(repo + "/") else None
+    job = env.get("GITHUB_JOB", "")
+    mine = [s for s in steps if isinstance(s, dict) and s.get("repository") == repo and s.get("workflow") == workflow and s.get("job") == job]
+    if not repo or not mine:
+        return plain()  # D-9: not a recorded job, nothing written
+    with open(script, "rb") as f:
+        text = f.read()
+    same = [s for s in mine if isinstance(s.get("command"), str) and s["command"].encode("utf-8") == text]
+    if not same:
+        write_not_used("no step ran the recorded test command", weak=True)
+        return plain()
+    s = same[0]
+    if not s.get("runner"):
+        write_not_used(s.get("reason") or "the test step is not one of the recognized forms")
+        return plain()
+    if s["runner"] not in ("vitest", "node-test") or not FORMS.match(s["command"]) or not isinstance(s.get("args"), list):
+        write_not_used("the recorded command is not one of the recognized forms")
+        return plain()
+    fenvix_run = os.path.join(env.get("FENVIX_HOME", ""), "bin", "fenvix-run")
+    if not env.get("FENVIX_HOME") or not os.access(fenvix_run, os.X_OK):
+        write_not_used("fenvix-run is not installed on this machine")
+        return plain()
+    nodes = audited_nodes(fenvix_run)
+    try:
+        major = node_major(env.get("PATH", ""))
+    except (OSError, subprocess.SubprocessError):
+        major = None
+    if major is None:
+        write_not_used("no node on the step's PATH")
+        return plain()
+    if f"node{major}" not in nodes:
+        write_not_used(f"node {major} (the engine runs on {', '.join(nodes) or 'no audited node'})")
+        return plain()
+    ws = env.get("GITHUB_WORKSPACE", "")
+    want = os.path.realpath(os.path.join(ws, s.get("wd") or "")) if ws else None
+    here = os.path.realpath(os.getcwd())
+    if want != here:
+        write_not_used(f"the step runs in {here}, not in the recorded working directory {s.get('wd') or '(the checkout)'}")
+        return plain()
+    gate = s.get("path") == "move"
+    if gate and s.get("switch_on") is not True:
+        write_not_used("parallel not switched on")
+        return plain()
+    q = shlex.quote
+    print(f"fx_action=engine fx_run={q(fenvix_run)} fx_runner={q(s['runner'])} fx_project={q(here)} fx_gate={1 if gate else 0}")
+    print("fx_args=(" + " ".join(q(a) for a in s["args"]) + ")")
+    return 0
+
+
+def judge(code):
+    """D-8 on a gating run: 0 stands; 1 with a failed test in summary.json stands; anything else is incomplete."""
+    d = out_dir()
+    summary = os.path.join(d, "summary.json")
+    failed = []
+    try:
+        with open(summary, encoding="utf-8") as f:
+            failed = json.load(f).get("failed") or []
+    except (OSError, ValueError, AttributeError):
+        pass
+    if code == 0 or (code == 1 and failed):
+        print("stand")
+        return 0
+    if os.path.exists(summary):
+        os.replace(summary, os.path.join(d, "summary.incomplete.json"))
+    write_not_used(f"the engine's verdict was incomplete (exit {code}{', no failed test' if code == 1 else ''}); "
+                   "the step ran again as written; parallel switched off")
+    open(os.path.join(d, "switch-off"), "w").close()
+    print("plain")
+    return 0
+
+
+def main(argv):
+    if len(argv) == 3 and argv[1] == "decide":
+        return decide(argv[2])
+    if len(argv) == 3 and argv[1] == "judge" and argv[2].isdigit():
+        return judge(int(argv[2]))
+    print("usage: fenvix-step decide <script> | judge <exit>", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

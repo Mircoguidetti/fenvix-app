@@ -377,10 +377,11 @@ jobs:
     }
   });
 
-  // protects=jobs with service containers are refused (fenvix machines have no Docker, so the job would fail at
-  // "Initialize containers" and use a full machine); fails_when=services: is copied; no_claim=-.
-  it("services: refused", () => {
-    refused(`on: push
+  // protects=block D (D-5): service containers run on the machine's rootless Docker, so services: is copied into our
+  // job as written (before block D they were refused: no Docker); fails_when=services: is refused or dropped;
+  // no_claim=that rootless Docker starts them (probe P4).
+  it("services: copied (block D, D-5)", () => {
+    const { j } = build(`on: push
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -389,7 +390,8 @@ jobs:
         image: postgres:16
     steps:
       - run: npm test
-`, /jobs with service containers are not supported yet/);
+`);
+    assert.deepEqual(j.services, { postgres: { image: "postgres:16" } });
   });
 
   // protects=a kept step that writes to GitHub refuses the whole file; fails_when=git push before the test step is

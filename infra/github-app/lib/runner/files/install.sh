@@ -7,7 +7,8 @@
 #      credential and sends run summaries, so job code can never read it;
 #   3. instance metadata (the user data holds the machine's credentials) blocked for both users;
 #   4. runner/bootstrap.sh install (fenvix-engine-cli at a pinned commit) as `fenvix`;
-#   5. the job hooks (summary.json to the spool when a job ends; a marker when a job starts).
+#   5. the job hooks (summary.json to the spool when a job ends; a marker when a job starts), the `bash` wrapper that
+#      starts the engine on the recorded test step (block D, fenvix-bash), and rootless Docker for `services:` (D-5).
 # The services (demo: fenvix-runner + poster; one machine per job: fenvix-job.target) start from the user data.
 # Log: /var/log/fenvix-runner-setup.log
 set -euo pipefail
@@ -32,7 +33,28 @@ apt-get update -qq
 # The GitHub runner's own libraries are installed here, by name, as root. Its installdependencies.sh is never run:
 # by step 4 it is a file the `fenvix` user owns, and code from step 4's downloads could have rewritten it (R-012 F5).
 apt-get install -y -qq git curl tar strace build-essential python3 iptables ca-certificates \
-  libicu74 libkrb5-3 liblttng-ust1t64 libssl3t64 zlib1g >/dev/null
+  libicu74 libkrb5-3 liblttng-ust1t64 libssl3t64 zlib1g gnupg uidmap slirp4netns >/dev/null
+
+log "1/5 rootless Docker for the job user (block D, D-5, D-12): Docker's apt repository, key fingerprint checked"
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL -o /etc/apt/keyrings/docker.asc https://download.docker.com/linux/ubuntu/gpg
+gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | grep -q '^fpr:*9DC858229FC7DD38854AE2D88D81803C0EBFCD88:' \
+  || { log "ERROR: Docker's apt key is not 9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"; exit 1; }
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" >/etc/apt/sources.list.d/docker.list
+apt-get update -qq
+apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-ce-rootless-extras >/dev/null
+# No root daemon: the docker group would be root (and the machine's credentials) for any job (F6).
+systemctl disable --now docker.service docker.socket containerd.service >/dev/null 2>&1 || true
+# Ubuntu 24.04 restricts unprivileged user namespaces: allowed for rootlesskit only, never machine-wide.
+cat >/etc/apparmor.d/fenvix-rootlesskit <<'AA'
+abi <abi/4.0>,
+include <tunables/global>
+"/usr/bin/rootlesskit" flags=(unconfined) {
+  userns,
+  include if exists <local/fenvix-rootlesskit>
+}
+AA
+apparmor_parser -r /etc/apparmor.d/fenvix-rootlesskit
 
 log "1/5 Node $NODE_VERSION (pinned; detjs and Node jobs need Node 22 or newer)"
 # The official linux-x64 tarball from nodejs.org, checked against the sha256 pinned here AND against the release's
@@ -66,6 +88,10 @@ id fenvix >/dev/null 2>&1 || useradd --create-home --home-dir "$RUNNER_HOME" --s
 id fenvix-post >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin fenvix-post
 install -d -m 0730 -o fenvix-post -g fenvix "$SPOOL"
 install -d -m 0700 -o fenvix -g fenvix "$RUNNER_HOME/.fenvix"
+# Rootless Docker: subordinate ids for `fenvix`, its manager kept (fenvix-dockerd.service runs dockerd as `fenvix`).
+grep -q '^fenvix:' /etc/subuid || usermod --add-subuids 100000-165535 fenvix
+grep -q '^fenvix:' /etc/subgid || usermod --add-subgids 100000-165535 fenvix
+loginctl enable-linger fenvix
 
 log "3/5 instance metadata blocked for the job user; ptrace of a process's own children allowed (strace -f)"
 systemctl daemon-reload
@@ -82,11 +108,13 @@ runuser -u fenvix -- git -C "$ENGINE_DIR" -c advice.detachedHead=false checkout 
 runuser -u fenvix -- env HOME="$RUNNER_HOME" FENVIX_HOME="$FENVIX_HOME" bash "$ENGINE_DIR/runner/bootstrap.sh" install
 # Nothing below runs, as root, a file the `fenvix` user owns or could have written.
 
-log "5/5 job hooks: summary.json to the spool when a job ends (the poster sends it); a marker when a job starts"
+log "5/5 job hooks, DOCKER_HOST, the bash wrapper first on the job PATH (bin/bash -> /opt/fenvix/bin/fenvix-bash, as fenvix)"
 # Written as `fenvix`, never by root: a file in the job user's directory may be a symlink by now (R-012 F5).
 # shellcheck disable=SC2016 # expanded by the inner sh, on purpose
 runuser -u fenvix -- env SPOOL="$SPOOL" ENV_FILE="$FENVIX_HOME/actions-runner/.env" sh -c '
-  grep -q "^ACTIONS_RUNNER_HOOK_JOB_COMPLETED=" "$ENV_FILE" 2>/dev/null || printf "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/fenvix/bin/fenvix-job-completed\nACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/fenvix/bin/fenvix-job-started\nFENVIX_SPOOL=%s\n" "$SPOOL" >>"$ENV_FILE"'
+  grep -q "^ACTIONS_RUNNER_HOOK_JOB_COMPLETED=" "$ENV_FILE" 2>/dev/null || printf "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/fenvix/bin/fenvix-job-completed\nACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/fenvix/bin/fenvix-job-started\nFENVIX_SPOOL=%s\n" "$SPOOL" >>"$ENV_FILE"
+  grep -q "^DOCKER_HOST=" "$ENV_FILE" || echo "DOCKER_HOST=unix:///run/fenvix-docker/docker.sock" >>"$ENV_FILE"
+  ln -sfn /opt/fenvix/bin/fenvix-bash "$(dirname "$ENV_FILE")/../bin/bash"'
 systemctl daemon-reload
 log "fenvix runner install done"
 

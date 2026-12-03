@@ -18,7 +18,11 @@ export type Work =
   | { kind: "webhook"; event: string; delivery: string; payload: Record<string, unknown> }
   | {
     kind: "summary"; repositoryId: number; runId: number; runAttempt: number; runnerName: string; receiptsUrl: string | null;
-    summary: Record<string, unknown>;
+    /** Null when the machine says the engine was not used (block D, D-11): then engineNotUsed is set. */
+    summary: Record<string, unknown> | null;
+    engineNotUsed?: string;
+    /** The machine's wrapper turned the repository's parallel switch off (D-8, an incomplete verdict). */
+    switchOff?: boolean;
   }
   /** POST /v1/runner/results: one chunk of a job's per-test results (checked against RunnerResults). */
   | { kind: "results"; repositoryId: number; runId: number; runAttempt: number; runnerName: string; results: RunnerResults; attemptBound?: boolean }
@@ -65,7 +69,8 @@ export async function runWork(service: GitHubService, w: Work, o: { deadline?: n
   }
   if (w.kind === "summary") {
     const { repositoryId, runId, runAttempt, runnerName, receiptsUrl, summary } = w;
-    await service.receiveSummary({ repositoryId, runId, runAttempt, runnerName, receiptsUrl, summary });
+    await service.receiveSummary({ repositoryId, runId, runAttempt, runnerName, receiptsUrl, summary,
+      ...(w.engineNotUsed !== undefined ? { engineNotUsed: w.engineNotUsed } : {}), ...(w.switchOff ? { switchOff: true } : {}) });
     return;
   }
   if (w.kind === "results") {
@@ -116,10 +121,11 @@ export function parseWork(v: unknown): Work {
     return { kind: "webhook", event: o.event, delivery: o.delivery, payload: o.payload as Record<string, unknown> };
   }
   if (o?.kind === "summary" && posInt(o.repositoryId) && posInt(o.runId) && posInt(o.runAttempt) && typeof o.runnerName === "string"
-    && (o.receiptsUrl === null || typeof o.receiptsUrl === "string") && isObj(o.summary)) {
+    && (o.receiptsUrl === null || typeof o.receiptsUrl === "string") && (isObj(o.summary) || (o.summary === null && isEngineNotUsed(o.engineNotUsed)))) {
     return {
       kind: "summary", repositoryId: o.repositoryId as number, runId: o.runId as number, runAttempt: o.runAttempt as number,
-      runnerName: o.runnerName, receiptsUrl: o.receiptsUrl as string | null, summary: o.summary as Record<string, unknown>,
+      runnerName: o.runnerName, receiptsUrl: o.receiptsUrl as string | null, summary: o.summary as Record<string, unknown> | null,
+      ...(isEngineNotUsed(o.engineNotUsed) ? { engineNotUsed: o.engineNotUsed } : {}), ...(o.switchOff === true ? { switchOff: true } : {}),
     };
   }
   if (o?.kind === "results" && posInt(o.repositoryId) && posInt(o.runId) && posInt(o.runAttempt) && typeof o.runnerName === "string" && isObj(o.results)) {
@@ -161,4 +167,9 @@ export function jsonLogger(level: string, write: (line: string) => void = (l) =>
     write(JSON.stringify({ level: lvl, time: new Date().toISOString(), ...o, ...(msg ? { msg } : {}) }));
   };
   return { info: at("info"), warn: at("warn"), error: at("error") };
+}
+
+/** The machine's "engine not used: <reason>" line (block D, D-4/D-11): one line, at most 300 characters. */
+export function isEngineNotUsed(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 300 && v.startsWith("engine not used: ") && !/[\u0000-\u001f\u007f]/.test(v);
 }

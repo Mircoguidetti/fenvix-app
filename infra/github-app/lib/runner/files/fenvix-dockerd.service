@@ -1,0 +1,25 @@
+[Unit]
+Description=fenvix rootless Docker for the job user (services: containers of the job; block D, D-5)
+# Rootless: dockerd and its containers run as `fenvix`, never root; container traffic leaves through slirp4netns, a
+# process of `fenvix`, so the OUTPUT --uid-owner rule of fenvix-imds-block also blocks the metadata service for them.
+Wants=network-online.target
+After=network-online.target fenvix-imds-block.service
+Requires=fenvix-imds-block.service
+Before=fenvix-runner-jit.service fenvix-runner.service
+
+[Service]
+Type=simple
+User=fenvix
+Group=fenvix
+RuntimeDirectory=fenvix-docker
+RuntimeDirectoryMode=0700
+Environment=HOME=/home/fenvix XDG_RUNTIME_DIR=/run/fenvix-docker PATH=/usr/bin:/usr/sbin:/bin:/sbin
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=slirp4netns DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=builtin
+ExecStart=/usr/bin/dockerd-rootless.sh
+# Ready only when the socket answers: the runner (ordered after this) may start service containers at once.
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 90); do docker -H unix:///run/fenvix-docker/docker.sock version >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'
+Delegate=yes
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120

@@ -1,0 +1,31 @@
+#!/usr/bin/bash -p
+# fenvix: the `bash` the GitHub runner finds first on its PATH ($FENVIX_HOME/bin/bash -> this file; block D, D-1).
+# The runner starts every bash `run:` step as `bash --noprofile --norc -eo pipefail <RUNNER_TEMP>/<id>.sh`. This
+# wrapper starts the fenvix engine only for the test step recorded at onboarding (FENVIX_TEST_STEPS_B64), on an exact
+# match, through fenvix-step; every other call is `exec /usr/bin/bash` with the same arguments and environment.
+# -p: the wrapper itself reads no BASH_ENV and imports no exported function (the bash it execs does, as without it).
+if [ "${GITHUB_ACTIONS:-}" != true ] || [ -z "${FENVIX_TEST_STEPS_B64:-}" ] || [ -z "${RUNNER_TEMP:-}" ] || [ "$#" -ne 5 ] \
+  || [ "$1" != --noprofile ] || [ "$2" != --norc ] || [ "$3" != -eo ] || [ "$4" != pipefail ] \
+  || [[ "$5" != "$RUNNER_TEMP"/* ]] || [ ! -f "$5" ]; then
+  exec /usr/bin/bash "$@"
+fi
+
+fx_step="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/fenvix-step"
+fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=()
+# The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
+fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$5" 2>/dev/null)" && eval "$fx_decision"
+if [ "$fx_action" != engine ]; then
+  exec /usr/bin/bash "$@"
+fi
+
+echo "[fenvix] the test step runs through the fenvix engine: fenvix-run node --runner $fx_runner"
+"$fx_run" node --project "$fx_project" --runner "$fx_runner" --key "$GITHUB_REPOSITORY" -- "${fx_args[@]}"
+fx_code=$?
+# D-8: side by side (no gate) the engine's exit stands. On the move path an incomplete verdict (exit 2, or exit 1 with
+# no failed test) runs the step once more as written; that run's exit is the job's.
+if [ "$fx_gate" = 1 ] && [ "$(/usr/bin/python3 -I "$fx_step" judge "$fx_code" 2>/dev/null || echo plain)" = plain ]; then
+  echo "[fenvix] the engine's verdict was incomplete (exit $fx_code): the step runs again as written"
+  /usr/bin/bash "$@"
+  exit $?
+fi
+exit "$fx_code"

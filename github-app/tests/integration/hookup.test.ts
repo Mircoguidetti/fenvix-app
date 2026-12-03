@@ -86,7 +86,7 @@ describe("the hookup: test steps to the machine, engine not used back to the com
     assert.equal(res.statusCode, 202, res.body);
     assert.equal((await admin.query("select parallel_switch_on from gh_repositories where repository_id = $1", [REPOS.shop.id])).rows[0].parallel_switch_on, false);
     await h.send("workflow_job", workflowJob("completed", { id: 952, runId: 9502, sha, branch: "main", conclusion: "success" }));
-    const cr = [...h.gh.repos.get("acme/shop")!.checkRuns.values()].find((c) => c.external_id === "952")!;
+    const cr = [...h.gh.repos.get("acme/shop")!.checkRuns.values()].find((c) => c.external_id === "952")! as { status: string; conclusion: string; output: { title: string; summary: string } };
     assert.equal(cr.status, "completed");
     assert.equal(cr.conclusion, "neutral");
     assert.equal(cr.output.title, "engine not used: the engine's verdict was incomplete (exit 2); the step ran again as written; parallel switched off");

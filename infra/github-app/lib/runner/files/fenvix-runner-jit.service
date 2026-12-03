@@ -1,7 +1,7 @@
 [Unit]
 Description=fenvix just-in-time GitHub runner (one job, then the machine powers off)
-Wants=network-online.target
-After=network-online.target fenvix-imds-block.service fenvix-summary-poster.service
+Wants=network-online.target fenvix-dockerd.service
+After=network-online.target fenvix-imds-block.service fenvix-dockerd.service fenvix-summary-poster.service
 Requires=fenvix-imds-block.service
 
 [Service]

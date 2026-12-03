@@ -33,7 +33,17 @@ export const RUNNER_FILES: [string, string, string][] = [
   ["fenvix-warmup.target", "/etc/systemd/system/fenvix-warmup.target", "0644"],
 ];
 
-export const IMAGE_FILES = RUNNER_FILES;
+/**
+ * Block D (the hookup): the runner's `bash` (install.sh links $FENVIX_HOME/bin/bash to it), its matcher and rootless
+ * Docker's unit. Written by an image component of their own, before install.sh (the first is at its size limit).
+ */
+export const HOOKUP_FILES: [string, string, string][] = [
+  ["fenvix-bash", "/opt/fenvix/bin/fenvix-bash", "0755"],
+  ["fenvix-step", "/opt/fenvix/bin/fenvix-step", "0755"],
+  ["fenvix-dockerd.service", "/etc/systemd/system/fenvix-dockerd.service", "0644"],
+];
+
+export const IMAGE_FILES = [...RUNNER_FILES, ...HOOKUP_FILES];
 
 /** Shell lines that write files (gzip + base64, to stay well under the user data and component size limits). */
 export function fileLines(files: [string, string, string][], dir: URL = FILES_DIR): string[] {
@@ -101,8 +111,13 @@ export function perJobMachineEnv(s: Settings): Record<string, string> {
 
 const DIRS = "install -d -m 0755 /etc/fenvix /opt/fenvix/bin /etc/systemd/system";
 
+/** The image's first component (block D): the hookup files, before install.sh runs. */
+export function hookupBuildScript(): string {
+  return ["set -euo pipefail", DIRS, bundleLine(HOOKUP_FILES)].join("\n") + "\n";
+}
+
 /** The image build (EC2 Image Builder component): the files and install.sh; the settings file is removed after. */
 export function imageBuildScript(s: Settings): string {
-  return ["set -euo pipefail", DIRS, ...envLines("/etc/fenvix/runner.env", commonMachineEnv(s)), bundleLine(IMAGE_FILES),
+  return ["set -euo pipefail", DIRS, ...envLines("/etc/fenvix/runner.env", commonMachineEnv(s)), bundleLine(RUNNER_FILES),
     "bash /opt/fenvix/install.sh", "rm -f /etc/fenvix/runner.env", "rm -rf /var/log/fenvix-runner-setup.log"].join("\n") + "\n";
 }

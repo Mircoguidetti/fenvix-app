@@ -1,7 +1,7 @@
 import { DescribeImagesCommand, DescribeInstancesCommand, EC2Client, type _InstanceType, RunInstancesCommand, TerminateInstancesCommand } from "@aws-sdk/client-ec2";
 import { cacheOrgOf } from "./credentials.ts";
 import { slotsOf } from "./sizes.ts";
-import { SIDE_BY_SIDE_SKIP_FILE } from "../onboarding/workflow.ts";
+import { SIDE_BY_SIDE_SKIP_FILE, type TestStepRecord } from "../onboarding/workflow.ts";
 
 /**
  * "One machine per job": when GitHub queues a job with the fenvix label, the App asks GitHub for a just-in-time runner
@@ -51,6 +51,24 @@ export interface RunnerLaunch {
   retry?: number;
   /** A hard lifetime: the machine powers off (and AWS terminates it) this many minutes after boot, whatever runs. */
   lifetimeMinutes?: number;
+  /** The repository's test steps for the machine's bash wrapper (block D, D-10): encodeTestSteps, as FENVIX_TEST_STEPS_B64. */
+  testSteps?: string;
+}
+
+/** One entry of FENVIX_TEST_STEPS_B64: the recorded step, its repository and the repository's parallel switch (D-8). */
+export type MachineTestStep = TestStepRecord & { repository: string; switch_on: boolean };
+
+/**
+ * FENVIX_TEST_STEPS_B64 (D-10): base64 of the JSON list (the env file refuses spaces, SAFE). The wrapper on the machine
+ * (infra/github-app/lib/runner/files/fenvix-step) reads it.
+ */
+export function encodeTestSteps(repository: string, steps: TestStepRecord[], switchOn: boolean): string {
+  const list: MachineTestStep[] = steps.map((s) => ({ ...s, repository, switch_on: switchOn }));
+  return Buffer.from(JSON.stringify(list), "utf8").toString("base64");
+}
+
+export function decodeTestSteps(b64: string): MachineTestStep[] {
+  return JSON.parse(Buffer.from(b64, "base64").toString("utf8")) as MachineTestStep[];
 }
 
 /** The file a side-by-side skip machine writes; the job's gate step reads it (one constant, src/onboarding/workflow.ts). */
@@ -153,6 +171,7 @@ export function jobUserData(l: RunnerLaunch, machineEnv: Record<string, string>)
     FENVIX_JOB_ID: String(l.jobId),
     FENVIX_CACHE_ACCESS: l.cacheAccess,
   };
+  if (l.testSteps) env.FENVIX_TEST_STEPS_B64 = l.testSteps;
   if (common.FENVIX_CACHE_URL) {
     const org = cacheOrgOf(l.installationId);
     env.FENVIX_CACHE_URL = `${new URL(common.FENVIX_CACHE_URL).origin}/${org}`;

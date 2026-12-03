@@ -44,11 +44,12 @@ async function poster(spool: string, url: string, tokenFile: string): Promise<st
 describe("runner machine scripts", () => {
   it("are valid bash (and pass shellcheck when it is installed)", () => {
     const sh = ["install.sh", "fenvix-imds-block", "fenvix-register", "fenvix-summary-credential", "fenvix-job-completed", "fenvix-job-started", "fenvix-jit-prepare", "fenvix-job-done", "fenvix-idle-watchdog",
-      "fenvix-warmup", "fenvix-warmup-prepare", "fenvix-warmup-done"];
+      "fenvix-warmup", "fenvix-warmup-prepare", "fenvix-warmup-done", "fenvix-bash"];
     for (const f of sh) execFileSync("bash", ["-n", join(FILES, f)]);
     if (spawnSync("shellcheck", ["--version"]).status === 0) execFileSync("shellcheck", ["-s", "bash", ...sh.map((f) => join(FILES, f))]);
     execFileSync("python3", ["-I", "-c", `import ast,sys; ast.parse(open(sys.argv[1]).read())`, join(FILES, "fenvix-summary-poster")]);
     execFileSync("python3", ["-I", "-c", `import ast,sys; ast.parse(open(sys.argv[1]).read())`, join(FILES, "fenvix-warmup-report")]);
+    execFileSync("python3", ["-I", "-c", `import ast,sys; ast.parse(open(sys.argv[1]).read())`, join(FILES, "fenvix-step")]);
   });
 
   it("job-completed hook → spool → poster: the App gets the job's ids, this machine's runner name, its credential", async () => {

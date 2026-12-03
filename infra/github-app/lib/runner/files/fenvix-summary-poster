@@ -30,10 +30,17 @@ def send(path):
     with open(path, encoding="utf-8") as f:
         env = json.load(f)
     body = {k: env[k] for k in ("repositoryId", "runId", "runAttempt")}
-    if not all(isinstance(v, int) and v > 0 for v in body.values()) or not isinstance(env.get("summary"), dict):
+    if not all(isinstance(v, int) and v > 0 for v in body.values()):
         return 400, "malformed spool file"
     body["runnerName"] = RUNNER
-    body["summary"] = env["summary"]
+    if isinstance(env.get("summary"), dict):
+        body["summary"] = env["summary"]
+    elif isinstance(env.get("engineNotUsed"), str):
+        # block D (D-11): the test step ran as written; the App publishes the reason instead of a summary
+        body["engineNotUsed"] = env["engineNotUsed"]
+        body["switchOff"] = env.get("switchOff") is True
+    else:
+        return 400, "malformed spool file"
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
                                  headers={"content-type": "application/json", "authorization": f"Bearer {token()}",
                                           "user-agent": "fenvix-summary-poster"})

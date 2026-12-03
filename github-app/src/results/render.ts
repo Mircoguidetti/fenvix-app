@@ -22,6 +22,16 @@ export interface RenderContext {
   jobConclusion: string | null;
   /** A summary came but could not be read: the run is not proven, the check run fails. */
   summaryUnreadable?: boolean;
+  /**
+   * The machine says the test step ran as written, not through the engine (block D, D-4/D-11): "engine not used:
+   * <reason>". Only read when there is no summary.
+   */
+  engineNotUsed?: string | null;
+}
+
+/** What the check run and the comment say when the engine was not used. */
+function notUsedText(reason: string): string {
+  return `The test step ran as written in your workflow, not through the fenvix engine (${reason}). The job's result on GitHub is the result of that run.`;
 }
 
 export type Conclusion = "success" | "failure" | "neutral" | "cancelled";
@@ -101,6 +111,9 @@ function failures(s: RunSummary, maxFailed: number, maxFlaky: number): string[] 
 /** The check run's output: title, summary (Markdown, ≤ 65,535 characters) and text. */
 export function checkRunOutput(s: RunSummary | null, ctx: RenderContext): { title: string; summary: string; text: string } {
   const c = conclusionOf(s, ctx.jobConclusion, ctx.summaryUnreadable);
+  if (!s && ctx.engineNotUsed && !ctx.summaryUnreadable && c !== "cancelled") {
+    return { title: ctx.engineNotUsed, summary: notUsedText(ctx.engineNotUsed) + (ctx.jobUrl ? `\n\n[Job log](${ctx.jobUrl})` : ""), text: "" };
+  }
   if (!s) {
     const why = c === "cancelled"
       ? "The job was cancelled before the fenvix runner sent its summary."
@@ -134,8 +147,11 @@ export function checkRunOutput(s: RunSummary | null, ctx: RenderContext): { titl
 export function prComment(s: RunSummary | null, ctx: RenderContext): string {
   const c = conclusionOf(s, ctx.jobConclusion, ctx.summaryUnreadable);
   const icon = c === "success" ? "✅" : c === "failure" ? "❌" : "⚪";
-  const L = [COMMENT_MARKER, `### ${icon} fenvix · ${title(s, c, ctx.summaryUnreadable)}`, ""];
-  if (s) {
+  const notUsed = !s && ctx.engineNotUsed && !ctx.summaryUnreadable && c !== "cancelled" ? ctx.engineNotUsed : null;
+  const L = [COMMENT_MARKER, `### ${icon} fenvix · ${notUsed ?? title(s, c, ctx.summaryUnreadable)}`, ""];
+  if (notUsed) {
+    L.push(notUsedText(notUsed));
+  } else if (s) {
     L.push(...table(s, ctx), ...failures(s, 10, 5));
   } else {
     L.push(c === "cancelled" ? "The job was cancelled before the tests reported." : ctx.summaryUnreadable ? "The runner's summary could not be read: the run is not proven." : "The job ended before the tests reported; see the job log.");

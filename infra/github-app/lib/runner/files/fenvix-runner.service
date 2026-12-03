@@ -1,7 +1,7 @@
 [Unit]
 Description=fenvix GitHub Actions runner (labels self-hosted, fenvix)
-Wants=network-online.target
-After=network-online.target fenvix-imds-block.service
+Wants=network-online.target fenvix-dockerd.service
+After=network-online.target fenvix-imds-block.service fenvix-dockerd.service
 Requires=fenvix-imds-block.service
 
 [Service]

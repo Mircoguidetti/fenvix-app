@@ -118,11 +118,13 @@ describe("the stack, per-job mode", async () => {
   });
 
   it("the image: Ubuntu 24.04 parent, install.sh in a component under the 16,000-character limit, AMI tagged for the launcher", () => {
-    const [, comp] = resources(t, "AWS::ImageBuilder::Component")[0]!;
-    const data = comp.Properties.Data as string;
-    assert.ok(data.length <= COMPONENT_LIMIT, `${data.length}`);
-    assert.match(data, /bash \/opt\/fenvix\/install\.sh/);
-    const files = unbundle(data.split("\n").map((l) => l.trim()).find((l) => l.startsWith("echo '"))!);
+    // Two components (block D added the second, written first): each under the limit, every image file in one of them.
+    const comps = resources(t, "AWS::ImageBuilder::Component").map(([, c]) => c.Properties.Data as string);
+    assert.equal(comps.length, 2);
+    for (const d of comps) assert.ok(d.length <= COMPONENT_LIMIT, `${d.length}`);
+    const data = comps.find((d) => /bash \/opt\/fenvix\/install\.sh/.test(d))!;
+    assert.ok(data);
+    const files = Object.assign({}, ...comps.map((d) => unbundle(d.split("\n").map((l) => l.trim()).find((l) => l.startsWith("echo '"))!)));
     for (const [file, dest, mode] of IMAGE_FILES) {
       assert.equal(files[dest]?.text, readFileSync(new URL(`../lib/runner/files/${file}`, import.meta.url), "utf8"), dest);
       assert.equal(files[dest]?.mode, mode, dest);

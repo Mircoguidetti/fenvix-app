@@ -2,7 +2,7 @@ import type { Client, Db } from "./db.ts";
 import { GitHubError, type GitHubApp, type GitHubHttp, repoPath } from "./github/client.ts";
 import { onboardRepository, onboardSideBySide, type OnboardingResult, type SideBySideResult } from "./onboarding/onboard.ts";
 import { DEFAULT_SIDE_BY_SIDE, type SideBySideSettings } from "./config.ts";
-import { SIDE_BY_SIDE_MAX_TIMEOUT, SIDE_BY_SIDE_PATH } from "./onboarding/workflow.ts";
+import { SIDE_BY_SIDE_MAX_TIMEOUT, SIDE_BY_SIDE_PATH, type TestStepRecord } from "./onboarding/workflow.ts";
 import { CHECK_NAME, COMMENT_MARKER, checkRunOutput, conclusionOf, prComment, type RenderContext } from "./results/render.ts";
 import { NOT_PROVEN_REASONS, parseSummary, proofRecord, type RunSummary } from "./results/summary.ts";
 import { runStatus } from "./results/status.ts";
@@ -11,7 +11,7 @@ import { applyChunks, applyExploration, type JobKey } from "./results/apply.ts";
 import { projectStack, type Stack } from "./results/detect.ts";
 import { parseResults, progressRecord, type RunnerExploration, type RunnerProgress, type RunnerResults } from "./results/runner-records.ts";
 import { signCacheToken, signSummaryCredential } from "./runners/credentials.ts";
-import { type Region, RetryLater, type RunMode, type RunnerLauncher, SkipCeiling } from "./runners/launcher.ts";
+import { encodeTestSteps, type Region, RetryLater, type RunMode, type RunnerLauncher, SkipCeiling } from "./runners/launcher.ts";
 import { DEFAULT_WARMUP, type WarmupSettings } from "./warmup/policy.ts";
 import { Warmups } from "./warmup/warmups.ts";
 
@@ -105,7 +105,14 @@ interface RepoRow {
   awaiting_link?: boolean; private?: boolean; onboarding_workflow_path?: string | null; onboarding_job?: string | null;
   side_by_side_matrix_suffix?: string | null; side_by_side_job_name?: string | null; side_by_side_test_step?: string | null; side_by_side_timeout_minutes?: number | null;
   history_cursor?: unknown; history_next_at?: Date | null;
+  /** Block D (D-10): the connected job's test step(s), stored at onboarding; the machine's wrapper reads them. */
+  test_steps?: TestStepRecord[] | null;
+  /** D-8: the move path runs the engine only when this is on (set by block G's onboarding check; off by default). */
+  parallel_switch_on?: boolean;
 }
+
+/** A runner's summary row: no summary when the machine said "engine not used" (block D). */
+interface SummaryRow { summary: Record<string, unknown> | null; receipts_url: string | null; engine_not_used: string | null }
 
 const sha256Hex = (v: string) => createHash("sha256").update(v).digest("hex");
 
@@ -404,10 +411,10 @@ export class GitHubService {
       `update gh_repositories set onboarding_state = $2, onboarding_detail = $3, onboarding_workflow_path = $4, onboarding_job = $5,
          setup_pr_number = coalesce($6, setup_pr_number), setup_pr_url = coalesce($7, setup_pr_url),
          detected_language = coalesce($8, detected_language), detected_test_runner = coalesce($9, detected_test_runner),
-         default_branch = coalesce($10, default_branch), awaiting_link = false, updated_at = now()
+         default_branch = coalesce($10, default_branch), awaiting_link = false, test_steps = $11::jsonb, updated_at = now()
        where repository_id = $1`,
       [repositoryId, res.state, res.detail, res.workflowPath ?? null, res.job ?? null, res.pr?.number ?? null, res.pr?.url ?? null,
-        res.language, res.testRunner, res.defaultBranch]);
+        res.language, res.testRunner, res.defaultBranch, res.testSteps?.length ? JSON.stringify(res.testSteps) : null]);
     if (!SIDE_BY_SIDE_STATES.includes(res.state)) await this.db.q(`update gh_repositories set ${FORGET_SIDE_BY_SIDE} where repository_id = $1`, [repositoryId]);
     this.log.info({ repository: repo.full_name, state: res.state, pr: res.pr?.number }, "onboarding");
     const fresh = await this.repo(repositoryId);
@@ -419,6 +426,15 @@ export class GitHubService {
       await this.startHistory(repositoryId);
     }
     return res;
+  }
+
+  /**
+   * The machine's FENVIX_TEST_STEPS_B64 (block D, D-10): the repository's recorded test steps with its parallel switch
+   * as it is now (D-8); nothing when none is recorded.
+   */
+  private async machineTestSteps(repositoryId: number, fullName: string): Promise<{ testSteps?: string }> {
+    const r = await this.repo(repositoryId);
+    return r?.test_steps?.length ? { testSteps: encodeTestSteps(fullName, r.test_steps, r.parallel_switch_on === true) } : {};
   }
 
   private async repo(repositoryId: number): Promise<RepoRow | undefined> {
@@ -945,7 +961,7 @@ export class GitHubService {
     let res: { instanceId: string | null; already: boolean };
     try {
       res = await this.launcher!.launch({
-        jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, installationId, runnerName,
+        jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, ...(await this.machineTestSteps(repo.id, repo.full_name)), installationId, runnerName,
         jitConfig: jit.data.encoded_jit_config, cacheAccess, summaryToken, ...(cacheToken ? { cacheToken } : {}), region: org.region, mode: org.mode,
       });
     } catch (e) {
@@ -1043,7 +1059,7 @@ export class GitHubService {
         const summaryToken = signSummaryCredential(this.s.summaryKey, { runnerName: name, repositoryId: repo.id, runId: row.run_id, runAttempt: row.run_attempt, exp });
         const cacheToken = this.s.cacheSigningKey && !skipWhy ? signCacheToken(this.s.cacheSigningKey, { installationId, write: trusted, exp, jobId }) : undefined;
         const res = await this.launcher!.launch({
-          jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, installationId, runnerName: name,
+          jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, ...(await this.machineTestSteps(repo.id, repo.full_name)), installationId, runnerName: name,
           jitConfig: jit.data.encoded_jit_config, cacheAccess, summaryToken, ...(cacheToken ? { cacheToken } : {}), region: org.region, mode: "shadow",
           ...(skipWhy ? { skip: { attempt: row.run_attempt }, skipCapacityCheck: true } : { instanceType: this.sbs.instanceType, retry: attempt, lifetimeMinutes }),
         });
@@ -1089,7 +1105,7 @@ export class GitHubService {
       runnerId = jit.data.runner?.id;
       const summaryToken = signSummaryCredential(this.s.summaryKey!, { runnerName: name, repositoryId: repo.id, runId: row.run_id, runAttempt: row.run_attempt, exp });
       const res = await this.launcher!.launch({
-        jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, installationId, runnerName: name,
+        jobId, runId: row.run_id, repositoryId: repo.id, repositoryFullName: repo.full_name, ...(await this.machineTestSteps(repo.id, repo.full_name)), installationId, runnerName: name,
         jitConfig: jit.data.encoded_jit_config, cacheAccess: "read", summaryToken, region, mode: "shadow", skip: { attempt: row.run_attempt }, skipCapacityCheck: true,
       });
       // EC2 has this skip machine already (the same token): it runs with its own runner; this one is never used.
@@ -1129,11 +1145,19 @@ export class GitHubService {
 
   // ---------------------------------------------------------------- run summaries from our runners
 
-  async receiveSummary(o: { repositoryId: number; runId: number; runAttempt: number; runnerName: string; receiptsUrl: string | null; summary: Record<string, unknown> }): Promise<void> {
+  async receiveSummary(o: { repositoryId: number; runId: number; runAttempt: number; runnerName: string; receiptsUrl: string | null; summary: Record<string, unknown> | null; engineNotUsed?: string; switchOff?: boolean }): Promise<void> {
+    // Block D: a machine whose test step ran as written sends no summary but "engine not used: <reason>" (D-4, D-11).
     await this.db.q(
-      `insert into gh_run_summaries (repository_id, run_id, run_attempt, runner_name, summary, receipts_url) values ($1, $2, $3, $4, $5, $6)
-       on conflict (repository_id, run_id, run_attempt, runner_name) do update set summary = excluded.summary, receipts_url = excluded.receipts_url, received_at = now()`,
-      [o.repositoryId, o.runId, o.runAttempt, o.runnerName, JSON.stringify(o.summary), o.receiptsUrl]);
+      `insert into gh_run_summaries (repository_id, run_id, run_attempt, runner_name, summary, receipts_url, engine_not_used) values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (repository_id, run_id, run_attempt, runner_name) do update set summary = excluded.summary, receipts_url = excluded.receipts_url,
+         engine_not_used = excluded.engine_not_used, received_at = now()`,
+      [o.repositoryId, o.runId, o.runAttempt, o.runnerName, o.summary === null ? null : JSON.stringify(o.summary), o.receiptsUrl, o.summary === null ? o.engineNotUsed ?? null : null]);
+    // D-8: an incomplete verdict on a gating run turns the repository's parallel switch off (the onboarding check of
+    // block G turns it on again). A job can only turn its own repository's switch off (the credential names it).
+    if (o.switchOff) {
+      const off = await this.db.q("update gh_repositories set parallel_switch_on = false where repository_id = $1 and parallel_switch_on returning repository_id", [o.repositoryId]);
+      if (off.length) this.log.warn({ repositoryId: o.repositoryId, runId: o.runId }, "parallel switched off: the engine's verdict was incomplete on a gating run");
+    }
     const jobs = await this.db.q<{ job_id: number }>(
       "select job_id from gh_jobs where repository_id = $1 and run_id = $2 and run_attempt = $3 and runner_name = $4 and status = 'completed' and published_at is null",
       [o.repositoryId, o.runId, o.runAttempt, o.runnerName]);
@@ -1342,8 +1366,8 @@ export class GitHubService {
     if (!job || job.status !== "completed") return "waiting";
     if (job.published_at) return "already";
     const [sumRow] = job.runner_name
-      ? await this.db.q<{ summary: Record<string, unknown>; receipts_url: string | null }>(
-        "select summary, receipts_url from gh_run_summaries where repository_id = $1 and run_id = $2 and run_attempt = $3 and runner_name = $4",
+      ? await this.db.q<SummaryRow>(
+        "select summary, receipts_url, engine_not_used from gh_run_summaries where repository_id = $1 and run_id = $2 and run_attempt = $3 and runner_name = $4",
         [job.repository_id, job.run_id, job.run_attempt, job.runner_name])
       : [];
     const ended = job.conclusion === "cancelled" || job.conclusion === "skipped";
@@ -1370,18 +1394,20 @@ export class GitHubService {
     }
   }
 
-  private async publish(job: JobRow, sumRow: { summary: Record<string, unknown>; receipts_url: string | null } | null): Promise<void> {
+  private async publish(job: JobRow, sumRow: SummaryRow | null): Promise<void> {
     const repo = (await this.repo(job.repository_id))!;
     let summary: RunSummary | null = null;
     let summaryError: string | null = null;
-    if (sumRow) {
+    // A row with no summary: the machine said "engine not used" (block D); the run is published without a summary.
+    const engineNotUsed = sumRow && sumRow.summary === null ? sumRow.engine_not_used : null;
+    if (sumRow?.summary) {
       try { summary = parseSummary(sumRow.summary); } catch (e) {
         summaryError = e instanceof Error ? e.message : String(e);
         // A summary that came but cannot be read is never green: the run is not proven (runStatus, conclusionOf).
         this.log.error({ job: job.job_id, err: summaryError }, "the runner's summary could not be read: the run is not proven");
       }
     }
-    const summaryUnreadable = !!sumRow && !summary;
+    const summaryUnreadable = !!sumRow?.summary && !summary;
     // Per-test not_proven rows already stored for this job's run (a re-publication after late chunks) count too.
     const withRows = (n: number) => {
       if (summary && n > summary.notProven) summary = { ...summary, notProven: n, notProvenReason: summary.notProvenReason };
@@ -1498,7 +1524,7 @@ export class GitHubService {
     const jobUrl = `${this.s.webUrl}/${repo.full_name}/actions/runs/${job.run_id}/job/${job.job_id}`;
     const ctx: RenderContext = {
       repository: repo.full_name, headSha: job.head_sha, workflowName: job.workflow_name || "workflow", jobName: job.job_name, jobUrl,
-      receiptsUrl: sumRow?.receipts_url ?? dashboardRunUrl, dashboardRunUrl, jobConclusion: job.conclusion, summaryUnreadable,
+      receiptsUrl: sumRow?.receipts_url ?? dashboardRunUrl, dashboardRunUrl, jobConclusion: job.conclusion, summaryUnreadable, engineNotUsed,
     };
     const output = checkRunOutput(summary, ctx);
     if (summaryError) output.summary = `The runner's summary could not be read (${summaryError}).\n\n` + output.summary;
@@ -1548,8 +1574,8 @@ export class GitHubService {
   private async republish(jobId: number): Promise<void> {
     const [job] = await this.db.q<JobRow>("select * from gh_jobs where job_id = $1", [jobId]);
     if (!job || !job.published_at || !job.runner_name) return;
-    const [sumRow] = await this.db.q<{ summary: Record<string, unknown>; receipts_url: string | null }>(
-      "select summary, receipts_url from gh_run_summaries where repository_id = $1 and run_id = $2 and run_attempt = $3 and runner_name = $4",
+    const [sumRow] = await this.db.q<SummaryRow>(
+      "select summary, receipts_url, engine_not_used from gh_run_summaries where repository_id = $1 and run_id = $2 and run_attempt = $3 and runner_name = $4",
       [job.repository_id, job.run_id, job.run_attempt, job.runner_name]);
     await this.publish(job, sumRow ?? null).catch((e: unknown) => this.log.error({ job: jobId, err: e instanceof Error ? e.message : String(e) }, "republish after late results failed"));
   }

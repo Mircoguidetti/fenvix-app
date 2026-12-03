@@ -9,7 +9,7 @@ import { SummaryError, parseSummary, trimSummary } from "./results/summary.ts";
 import { verifySummaryCredential } from "./runners/credentials.ts";
 import type { RunnerLauncher } from "./runners/launcher.ts";
 import { GitHubService, type Logger } from "./service.ts";
-import { describeWork, InProcessQueue, type Work, type WorkQueue } from "./work.ts";
+import { describeWork, InProcessQueue, isEngineNotUsed, type Work, type WorkQueue } from "./work.ts";
 
 export interface App {
   fastify: FastifyInstance;
@@ -139,6 +139,14 @@ export async function buildApp(deps: Deps): Promise<App> {
       || (scope.runAttempt !== undefined && runAttempt !== scope.runAttempt)) {
       req.log.warn({ runner: scope.runnerName, repositoryId: scope.repositoryId }, "a summary for another runner, repository or run was refused");
       return fail(reply, 403, "forbidden", "This credential is for another runner, repository or run.");
+    }
+    // Block D (D-4, D-11): no summary.json on the machine, the step ran as written; the machine says why instead.
+    if (b?.summary === undefined || b.summary === null) {
+      if (!isEngineNotUsed(b?.engineNotUsed)) {
+        return fail(reply, 422, "bad_summary", "A summary, or engineNotUsed (one line starting \"engine not used: \", at most 300 characters), is required.");
+      }
+      return handOff(req, reply, { kind: "summary", repositoryId: scope.repositoryId, runId, runAttempt, runnerName: scope.runnerName, receiptsUrl, summary: null,
+        engineNotUsed: b.engineNotUsed, ...(b.switchOff === true ? { switchOff: true } : {}) });
     }
     try { parseSummary(b?.summary); } catch (e) {
       return fail(reply, 422, "bad_summary", e instanceof SummaryError ? e.message : "The summary could not be read.");

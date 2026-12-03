@@ -5,17 +5,26 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as imagebuilder from "aws-cdk-lib/aws-imagebuilder";
 import { Construct } from "constructs";
 import type { RunnerNetwork } from "./network.ts";
-import { imageBuildScript, UBUNTU_2404_AMI_PARAMETER } from "./runner.ts";
+import { hookupBuildScript, imageBuildScript, UBUNTU_2404_AMI_PARAMETER } from "./runner.ts";
 import type { Settings } from "./settings.ts";
 
 /** EC2 Image Builder caps a component's document at 16,000 characters. */
 export const COMPONENT_LIMIT = 16_000;
 
 export function componentDocument(s: Settings): string {
-  const script = imageBuildScript(s).trimEnd().split("\n").map((l) => `        ${l}`).join("\n");
+  return documentOf("fenvix-runner", "fenvix runner machine (tools, users, engine, GitHub runner, hooks, units); nothing started", imageBuildScript(s));
+}
+
+/** Block D: the hookup files (the runner's bash wrapper, its matcher, rootless Docker's unit), before componentDocument. */
+export function hookupComponentDocument(): string {
+  return documentOf("fenvix-runner-hookup", "fenvix runner machine, block D: the bash wrapper, its matcher, rootless Docker's unit", hookupBuildScript());
+}
+
+function documentOf(name: string, description: string, buildScript: string): string {
+  const script = buildScript.trimEnd().split("\n").map((l) => `        ${l}`).join("\n");
   return [
-    "name: fenvix-runner",
-    "description: fenvix runner machine (tools, users, engine, GitHub runner, hooks, units); nothing started",
+    `name: ${name}`,
+    `description: ${description}`,
     "schemaVersion: 1.0",
     "phases:",
     "- name: build",
@@ -56,18 +65,25 @@ export class RunnerFleet extends Construct {
 
     // ---------------------------------------------------------------- the image
     const doc = componentDocument(s);
-    if (doc.length > COMPONENT_LIMIT) throw new Error(`the image component is ${doc.length} characters (limit ${COMPONENT_LIMIT})`);
-    const version = contentVersion(doc + s.runnerVolumeGb);
+    const hookupDoc = hookupComponentDocument();
+    for (const d of [doc, hookupDoc]) if (d.length > COMPONENT_LIMIT) throw new Error(`the image component is ${d.length} characters (limit ${COMPONENT_LIMIT})`);
+    const version = contentVersion(hookupDoc + doc + s.runnerVolumeGb);
     this.imageVersion = version;
     const component = new imagebuilder.CfnComponent(this, "Component", {
       name: name("runner"), platform: "Linux", version, data: doc,
       description: "fenvix runner: install.sh from infra/github-app/lib/runner/files",
       supportedOsVersions: ["Ubuntu 24"],
     });
+    const hookup = new imagebuilder.CfnComponent(this, "HookupComponent", {
+      name: name("runner-hookup"), platform: "Linux", version, data: hookupDoc,
+      description: "fenvix runner, block D: fenvix-bash, fenvix-step, fenvix-dockerd.service from infra/github-app/lib/runner/files",
+      supportedOsVersions: ["Ubuntu 24"],
+    });
     const recipe = new imagebuilder.CfnImageRecipe(this, "Recipe", {
       name: name("runner"), version,
       parentImage: `ssm:${UBUNTU_2404_AMI_PARAMETER}`,
-      components: [{ componentArn: component.attrArn }],
+      // The hookup files first: install.sh links $FENVIX_HOME/bin/bash to /opt/fenvix/bin/fenvix-bash.
+      components: [{ componentArn: hookup.attrArn }, { componentArn: component.attrArn }],
       blockDeviceMappings: [{ deviceName: "/dev/sda1", ebs: { volumeSize: s.runnerVolumeGb, volumeType: "gp3", encrypted: true, deleteOnTermination: true } }],
     });
     const buildRole = new iam.Role(this, "BuildRole", {

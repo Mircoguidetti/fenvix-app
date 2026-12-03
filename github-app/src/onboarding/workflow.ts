@@ -407,8 +407,9 @@ export function buildSideBySideWorkflow(sourceText: string, jobId: string, label
   for (const k of ["on", "env", "defaults"]) if (hasAnchors(pairOf(root, k)?.value)) return refuse(`the workflow's ${k} uses YAML anchors or aliases`);
   if (pairOf(job, "uses")) return refuse("the job calls a reusable workflow");
   if (pairOf(job, "container")) return refuse("the job runs in a container (container:)");
-  // fenvix machines have no Docker: the job would fail at "Initialize containers" (and use a full machine).
-  if (pairOf(job, "services")) return refuse("jobs with service containers are not supported yet (services:)");
+  // services: run on the machine's rootless Docker (block D, D-5); container: stays out. sudo and --network host: D-6.
+  const jobRefused = jobRefusal(sourceText, jobId);
+  if (jobRefused) return refuse(jobRefused);
   if (pairOf(job, "environment")) return refuse("the job uses a deployment environment (environment:)");
   const runsOn = pairOf(job, "runs-on")?.value;
   const runsOnValues = isSeq(runsOn) ? runsOn.items.map(scalarText) : [scalarText(runsOn)];
@@ -536,7 +537,7 @@ export function buildSideBySideWorkflow(sourceText: string, jobId: string, label
   if (jobIfText !== null && !balanced(jobIfText)) return refuse("the job's if: has parentheses that do not balance");
   const jobCond = jobIfText === null ? FORK_GUARD : `(${jobIfText}) && (${FORK_GUARD})`;
   const needsRef = (n: unknown) => !!n && JSON.stringify((n as { toJSON?: () => unknown }).toJSON?.() ?? n).includes("needs.");
-  if ((jobIf !== undefined && needsRef(jobIf)) || needsRef(pairOf(job, "env")?.value) || kept.some(needsRef)) return refuse("a kept step or condition refers to needs., the output of another job");
+  if ((jobIf !== undefined && needsRef(jobIf)) || needsRef(pairOf(job, "env")?.value) || needsRef(pairOf(job, "services")?.value) || kept.some(needsRef)) return refuse("a kept step or condition refers to needs., the output of another job");
 
   // The new file.
   const out = new Document(new YAMLMap());
@@ -556,7 +557,7 @@ export function buildSideBySideWorkflow(sourceText: string, jobId: string, label
   const timeoutMinutes = Math.min(hisMinutes ?? SIDE_BY_SIDE_MAX_TIMEOUT, SIDE_BY_SIDE_MAX_TIMEOUT);
   add(ourJob, "timeout-minutes", timeoutMinutes);
   add(ourJob, "if", jobCond);
-  for (const k of ["env", "defaults"]) { const v = pairOf(job, k)?.value; if (v !== undefined) add(ourJob, k, (v as Node).clone()); }
+  for (const k of ["env", "defaults", "services"]) { const v = pairOf(job, k)?.value; if (v !== undefined) add(ourJob, k, (v as Node).clone()); }
   if (combination) {
     const one = new YAMLMap();
     for (const k of combination.keys) one.items.push(new Pair(new Scalar(k), (combination.values.get(k)!.node as Node).clone()));
@@ -583,4 +584,128 @@ export function buildSideBySideWorkflow(sourceText: string, jobId: string, label
   if (JSON.stringify(back.toJS()) !== JSON.stringify(out.toJS())) throw new EditError("the side-by-side workflow does not read back as built");
   const matrix = combination ? JSON.stringify(Object.fromEntries(combination.keys.map((k) => [k, combination!.values.get(k)!.js]))) : null;
   return { text, matrix, matrixSuffix, jobName, testStepName, timeoutMinutes };
+}
+
+// ---------------------------------------------------------------- block D: the test step the engine may run
+
+/** The engine's runner names (fenvix-run node --runner). */
+export type EngineRunner = "vitest" | "node-test";
+export type RecognizedTest = { ok: true; runner: EngineRunner; args: string[] } | { ok: false; reason: string };
+
+/** The forms the wrapper may run through the engine, for the reasons (D-2). */
+export const RECOGNIZED_FORMS = "npx vitest run, npx vitest --run, node --test";
+const SHELL_SYNTAX = /[;&|<>()`$'"\\*?[\]{}~#!]/;
+
+/**
+ * Whether a test step's `run:` text is one of the forms the engine runs (D-2): `npx vitest run [args]`, `npx vitest
+ * --run [args]`, `node --test [args]`, in a bash step, one command, no `${{ }}`, no shell syntax; the args are passed
+ * as written (split on spaces). Anything else runs exactly as the customer wrote it, and the reason says why.
+ */
+export function recognizeTestCommand(command: string, o: { shell: string | null }): RecognizedTest {
+  const no = (reason: string): RecognizedTest => ({ ok: false, reason });
+  if (o.shell !== null && o.shell.trim() !== "bash") return no(`the step's shell is ${o.shell.trim()}: only bash steps reach the engine (shell ${o.shell.trim()})`);
+  if (command.includes("${{")) return no("the command holds ${{ }}: the runner fills it in before the step runs, so the recorded text cannot match");
+  const line = command.endsWith("\n") ? command.slice(0, -1) : command;
+  if (/[\r\n]/.test(line)) return no("the step runs more than one command");
+  const text = line.trim();
+  const npm = /^npm\s+(run\s+test|test|t)(\s|$)/.exec(text);
+  if (npm) return no(`${npm[0].trim()} runs through npm, which adds npm's own settings (.npmrc node-options, npm_* variables) the engine would drop`);
+  if (SHELL_SYNTAX.test(text)) return no("the command uses shell syntax (quotes, patterns, operators, redirections or expansions), more than one command or words the engine would read differently");
+  const w = text.split(/\s+/);
+  if (w[0] === "vitest") return no("a bare vitest may resolve another vitest than the project's (npx vitest run is recognized)");
+  if (w[0] === "npx" && w[1] === "vitest") {
+    if (w[2] === "run" || w[2] === "--run") return { ok: true, runner: "vitest", args: w.slice(2) };
+    return no("npx vitest without run starts in watch mode: only npx vitest run and npx vitest --run are recognized");
+  }
+  if (w[0] === "node" && w[1] === "--test") return { ok: true, runner: "node-test", args: w.slice(2) };
+  return no(`not one of the recognized forms (${RECOGNIZED_FORMS})`);
+}
+
+/**
+ * One connected job's test step, as the machine's wrapper reads it (D-1, D-10): the workflow file and job the step
+ * runs in, its `run:` text byte for byte as the runner writes it to the script file, the working directory relative to
+ * the checkout ("" for the checkout), and either the engine's runner and args or why it runs as written.
+ */
+export interface TestStepRecord {
+  workflow: string;
+  job: string;
+  command: string;
+  runner: EngineRunner | null;
+  args: string[] | null;
+  reason: string | null;
+  wd: string;
+  path: "move" | "side-by-side";
+}
+
+function runDefault(map: unknown, key: string): Val | undefined {
+  const d = isMap(map) ? pairOf(map, "defaults")?.value : undefined;
+  const r = isMap(d) ? pairOf(d, "run")?.value : undefined;
+  const v = isMap(r) ? pairOf(r, key)?.value : undefined;
+  return v === undefined ? undefined : { js: scalarText(v), node: v };
+}
+
+/** The test step of `jobId` in `text` (testStepIndex), recorded for the wrapper. */
+export function testStepRecord(text: string, jobId: string, workflow: string, path: "move" | "side-by-side"): TestStepRecord | { refused: string } {
+  const doc = parseDocument(text, { uniqueKeys: false });
+  if (doc.errors.length || !isMap(doc.contents)) return { refused: "the workflow is not valid YAML" };
+  const jobs = pairOf(doc.contents, "jobs")?.value;
+  const job = isMap(jobs) ? jobs.items.find((p) => scalarText(p.key) === jobId)?.value : undefined;
+  if (!isMap(job)) return { refused: `no job ${jobId}` };
+  const at = testStepIndex(job);
+  const steps = pairOf(job, "steps")?.value;
+  if (at === null || !isSeq(steps)) return { refused: "no step runs the tests" };
+  const step = steps.items[at] as YAMLMap;
+  const command = scalarText(pairOf(step, "run")?.value) ?? "";
+  const pick = (key: string) => {
+    const own = pairOf(step, key)?.value;
+    const v = own !== undefined ? { js: scalarText(own), node: own } : runDefault(job, key) ?? runDefault(doc.contents, key);
+    return v === undefined ? null : (v.js as string | null) ?? "";
+  };
+  const shell = pick("shell");
+  const rawWd = pick("working-directory");
+  const record = (r: RecognizedTest, wd: string): TestStepRecord => r.ok
+    ? { workflow, job: jobId, command, runner: r.runner, args: r.args, reason: null, wd, path }
+    : { workflow, job: jobId, command, runner: null, args: null, reason: r.reason, wd, path };
+  if (rawWd !== null) {
+    if (rawWd.includes("${{")) return record({ ok: false, reason: "the working-directory is an expression" }, rawWd);
+    const norm = posixNormalize(rawWd.trim());
+    if (rawWd.trim().startsWith("/") || norm === ".." || norm.startsWith("../")) return record({ ok: false, reason: `the working-directory ${rawWd.trim()} is outside the checkout` }, rawWd);
+    return record(recognizeTestCommand(command, { shell }), norm === "." ? "" : norm);
+  }
+  return record(recognizeTestCommand(command, { shell }), "");
+}
+
+function posixNormalize(p: string): string {
+  const out: string[] = [];
+  for (const part of p.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === ".." && out.length && out[out.length - 1] !== "..") out.pop(); else out.push(part);
+  }
+  return out.join("/") || ".";
+}
+
+const SUDO = /(^|[\s;&|(`])sudo(\s|$)/m;
+const HOST_NETWORK = /--net(work)?(=|\s+)host\b/;
+
+/**
+ * Why a job cannot be connected on either path (block D), or null: a step that calls sudo (the job user has none, D-6)
+ * or a service container on the host network (rootless Docker, D-5 failure modes).
+ */
+export function jobRefusal(text: string, jobId: string): string | null {
+  const doc = parseDocument(text, { uniqueKeys: false });
+  if (doc.errors.length || !isMap(doc.contents)) return null;
+  const jobs = pairOf(doc.contents, "jobs")?.value;
+  const job = isMap(jobs) ? jobs.items.find((p) => scalarText(p.key) === jobId)?.value : undefined;
+  if (!isMap(job)) return null;
+  const steps = pairOf(job, "steps")?.value;
+  if (isSeq(steps)) for (const s of steps.items) {
+    const run = isMap(s) ? scalarText(pairOf(s, "run")?.value) : null;
+    if (run && SUDO.test(run)) return "steps that use sudo are not supported yet";
+  }
+  const services = pairOf(job, "services")?.value;
+  if (isMap(services)) for (const p of services.items) {
+    const opts = isMap(p.value) ? scalarText(pairOf(p.value, "options")?.value) : null;
+    if (opts && HOST_NETWORK.test(opts)) return `the service ${scalarText(p.key) ?? "?"} uses --network host, which the machine's rootless Docker does not give a service`;
+  }
+  return null;
 }

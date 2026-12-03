@@ -1,5 +1,5 @@
 import { contentPath, GitHubError, type GitHubHttp, repoPath } from "../github/client.ts";
-import { analyzeWorkflow, buildSideBySideWorkflow, chooseTestJob, type FileAnalysis, type JobAnalysis, type Language, setRunsOn, SIDE_BY_SIDE_JOB_NAME, SIDE_BY_SIDE_PATH, SIDE_BY_SIDE_WORKFLOW_NAME, type TestRunner, unifiedDiff } from "./workflow.ts";
+import { analyzeWorkflow, buildSideBySideWorkflow, chooseTestJob, type FileAnalysis, type JobAnalysis, jobRefusal, type Language, setRunsOn, SIDE_BY_SIDE_JOB_ID, SIDE_BY_SIDE_JOB_NAME, SIDE_BY_SIDE_PATH, SIDE_BY_SIDE_WORKFLOW_NAME, type TestRunner, testStepRecord, type TestStepRecord, unifiedDiff } from "./workflow.ts";
 
 export type OnboardingState = "pr_open" | "no_workflow" | "no_test_job" | "already_fenvix" | "unsupported" | "failed" | "side_by_side_pr_open" | "side_by_side";
 
@@ -12,6 +12,14 @@ export interface OnboardingResult {
   pr?: { number: number; url: string; created: boolean };
   language: Language | null;
   testRunner: TestRunner | null;
+  /** The connected job's test step, for the machine's wrapper (block D, D-10); absent when none was found. */
+  testSteps?: TestStepRecord[];
+}
+
+/** The record of a job's test step as a list (empty when the step cannot be found). */
+function stepsOf(text: string, jobId: string, workflow: string, path: "move" | "side-by-side"): TestStepRecord[] {
+  const r = testStepRecord(text, jobId, workflow, path);
+  return "refused" in r ? [] : [r];
 }
 
 export interface OnboardingOptions {
@@ -31,13 +39,11 @@ const MAX_WORKFLOW_BYTES = 512 * 1024;
 /** The pull request body: what changes, the diff, what happens next, how to undo it. */
 export function pullRequestBody(o: { job: JobAnalysis; diff: string; others: JobAnalysis[]; label: string; dashboardUrl: string; note?: string }): string {
   const L = [
-    `This pull request moves the test job \`${o.job.jobId}\` in \`${o.job.file}\` to fenvix machines: one line, \`runs-on: ${o.label}\`.`,
-    "",
-    "Nothing else in the workflow changes: same steps, same triggers, same secrets. The tests run on a fenvix machine, inside the fenvix engine:",
-    "",
-    "- a test whose inputs did not change since a passing run is **skipped with proof**, and its receipt says what was checked;",
-    "- a flaky test becomes a **reproducible defect** with its replay command;",
-    "- every run reports on the commit as a check run (and on the pull request as one comment, updated in place).",
+    // Block D, D-7: only what is true. The engine's own sentence (fenvix-engine-cli runner/fenvix-run, module docstring).
+    `This pull request moves the test job \`${o.job.jobId}\` in \`${o.job.file}\` to fenvix machines: one line, \`runs-on: ${o.label}\`. Nothing else in the workflow changes. ` +
+      "On a fenvix machine, a Vitest or node:test step we recognize runs through the fenvix engine (tests in parallel lanes; " +
+      "\"Proven: no conflict between parallel lanes in what the engine recorded for each test; files in conflict ran again in one lane.\"); " +
+      "any other step runs exactly as written. Every run reports on the commit which of the two happened. To undo it, change that one line back.",
     "",
     "### The change",
     "",
@@ -56,8 +62,8 @@ export function pullRequestBody(o: { job: JobAnalysis; diff: string; others: Job
     "",
     "### Next",
     "",
-    "Merge it when you are ready. The first run on fenvix starts cold; from the second run on, unchanged tests are skipped with proof.",
-    `Runs, receipts and defects: ${o.dashboardUrl}/projects`,
+    "Merge it when you are ready.",
+    `Runs: ${o.dashboardUrl}/projects`,
     "",
     `To go back, change \`runs-on: ${o.label}\` back to the previous value.`,
     "",
@@ -105,8 +111,9 @@ export async function onboardRepository(gh: GitHubHttp, fullName: string, o: Onb
       return { state: "no_test_job", detail: `no job runs tests (jobs seen: ${seen}${broken ? `; not read: ${broken}` : ""})`, ...none };
     }
     if (choice.kind === "already_fenvix") {
+      const text = wf.files.find((f) => f.path === choice.job.file)!.text;
       return { state: "already_fenvix", detail: `${choice.job.file}:${choice.job.jobId} already runs on ${o.label}`, workflowPath: choice.job.file, job: choice.job.jobId,
-        language: choice.job.language, testRunner: choice.job.testRunner, defaultBranch };
+        language: choice.job.language, testRunner: choice.job.testRunner, defaultBranch, testSteps: stepsOf(text, choice.job.jobId, choice.job.file, "move") };
     }
     if (choice.kind === "unsupported") {
       const why = choice.job.runsOn.ok ? "" : choice.job.runsOn.reason;
@@ -114,7 +121,11 @@ export async function onboardRepository(gh: GitHubHttp, fullName: string, o: Onb
         language: choice.job.language, testRunner: choice.job.testRunner, defaultBranch };
     }
     const job = choice.job;
-    const found = { workflowPath: job.file, job: job.jobId, language: job.language, testRunner: job.testRunner, defaultBranch };
+    const file = wf.files.find((f) => f.path === job.file)!;
+    const found = { workflowPath: job.file, job: job.jobId, language: job.language, testRunner: job.testRunner, defaultBranch, testSteps: stepsOf(file.text, job.jobId, job.file, "move") };
+    // Block D (D-6, D-5): a job that would fail on our machine is refused here, not on the machine.
+    const refused = jobRefusal(file.text, job.jobId);
+    if (refused) return { state: "unsupported", detail: `${job.file}:${job.jobId} ${refused}`, ...found, testSteps: [] };
 
     const owner = repo.data.owner.login;
     const open = await gh.request<{ number: number; html_url: string }[]>("GET", `${base}/pulls`, { query: { head: `${owner}:${o.branch}`, state: "open", per_page: 10 } });
@@ -123,7 +134,6 @@ export async function onboardRepository(gh: GitHubHttp, fullName: string, o: Onb
       return { state: "pr_open", detail: "the onboarding pull request is already open", pr: { number: pr.number, url: pr.html_url, created: false }, ...found };
     }
 
-    const file = wf.files.find((f) => f.path === job.file)!;
     const changed = setRunsOn(file.text, job.jobId, o.label);
     const diff = unifiedDiff(file.path, file.text, changed);
 
@@ -227,16 +237,18 @@ export async function onboardSideBySide(gh: GitHubHttp, fullName: string, o: Onb
     const built = buildSideBySideWorkflow(source.text, job.jobId, o.label);
     if ("refused" in built) return { state: "unsupported", detail: `side by side refused: ${job.file}:${built.refused}`.slice(0, 900), ...found };
     const sideBySide = { matrix: built.matrix, matrixSuffix: built.matrixSuffix, jobName: built.jobName, testStepName: built.testStepName, timeoutMinutes: built.timeoutMinutes };
+    // The wrapper sees OUR workflow and job (D-10): the test step as it is in the side-by-side file.
+    const testSteps = stepsOf(built.text, SIDE_BY_SIDE_JOB_ID, SIDE_BY_SIDE_PATH, "side-by-side");
     const present = await gh.request("GET", `${base}/contents/${contentPath(SIDE_BY_SIDE_PATH)}`, { query: { ref: defaultBranch }, allow: [404] });
     if (present.status !== 404) {
-      return { state: "side_by_side", detail: `${SIDE_BY_SIDE_PATH} is on the default branch: ${job.file}:${job.jobId} runs side by side`, sideBySide, ...found };
+      return { state: "side_by_side", detail: `${SIDE_BY_SIDE_PATH} is on the default branch: ${job.file}:${job.jobId} runs side by side`, sideBySide, testSteps, ...found };
     }
 
     const owner = repo.data.owner.login;
     const open = await gh.request<{ number: number; html_url: string }[]>("GET", `${base}/pulls`, { query: { head: `${owner}:${o.branch}`, state: "open", per_page: 10 } });
     if (open.data.length) {
       const pr = open.data[0]!;
-      return { state: "side_by_side_pr_open", detail: "the side-by-side pull request is already open", pr: { number: pr.number, url: pr.html_url, created: false }, sideBySide, ...found };
+      return { state: "side_by_side_pr_open", detail: "the side-by-side pull request is already open", pr: { number: pr.number, url: pr.html_url, created: false }, sideBySide, testSteps, ...found };
     }
     const head = await gh.request<{ object: { sha: string } }>("GET", `${base}/git/ref/heads/${contentPath(defaultBranch)}`);
     const sha = head.data.object.sha;
@@ -258,7 +270,7 @@ export async function onboardSideBySide(gh: GitHubHttp, fullName: string, o: Onb
         body: sideBySidePullRequestBody({ job, file: built.text, dashboardUrl: o.dashboardUrl, dailyCap: o.dailyCap ?? 10 }),
       },
     });
-    return { state: "side_by_side_pr_open", detail: `added ${SIDE_BY_SIDE_PATH} for ${job.file}:${job.jobId}`, pr: { number: pr.data.number, url: pr.data.html_url, created: true }, sideBySide, ...found };
+    return { state: "side_by_side_pr_open", detail: `added ${SIDE_BY_SIDE_PATH} for ${job.file}:${job.jobId}`, pr: { number: pr.data.number, url: pr.data.html_url, created: true }, sideBySide, testSteps, ...found };
   } catch (e) {
     const detail = e instanceof GitHubError ? e.message : `unexpected error: ${e instanceof Error ? e.message : String(e)}`;
     return { state: "failed", detail: detail.slice(0, 900), language: null, testRunner: null, defaultBranch };
