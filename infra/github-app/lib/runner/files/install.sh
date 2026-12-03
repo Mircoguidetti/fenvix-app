@@ -33,7 +33,7 @@ apt-get update -qq
 # The GitHub runner's own libraries are installed here, by name, as root. Its installdependencies.sh is never run:
 # by step 4 it is a file the `fenvix` user owns, and code from step 4's downloads could have rewritten it (R-012 F5).
 apt-get install -y -qq git curl tar strace build-essential python3 iptables ca-certificates \
-  libicu74 libkrb5-3 liblttng-ust1t64 libssl3t64 zlib1g gnupg uidmap slirp4netns >/dev/null
+  libicu74 libkrb5-3 liblttng-ust1t64 libssl3t64 zlib1g gnupg uidmap slirp4netns iproute2 >/dev/null
 
 log "1/5 rootless Docker for the job user (block D, D-5, D-12): Docker's apt repository, key fingerprint checked"
 install -m 0755 -d /etc/apt/keyrings

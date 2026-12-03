@@ -1,0 +1,142 @@
+
+######## docs/hookup-check/fixtures/nodetest-pg-ci.yml
+choice: change job=test language=node testRunner=node:test
+---- move path
+--- a/.github/workflows/nodetest-pg-ci.yml
++++ b/.github/workflows/nodetest-pg-ci.yml
+@@ -5,7 +5,7 @@
+   pull_request:
+ jobs:
+   test:
+-    runs-on: ubuntu-latest
++    runs-on: fenvix
+     services:
+       postgres:
+         image: postgres:16
+recorded step: {"workflow":".github/workflows/nodetest-pg-ci.yml","job":"test","command":"node --test test/","runner":"node-test","args":["test/"],"reason":null,"wd":"","path":"move"}
+---- side-by-side file
+# fenvix side-by-side: runs a copy of your test job on fenvix, next to your own workflow, which stays as it is and
+# decides green or red alone. This workflow never gates: every step continues on error, nothing is pushed, nothing
+# is saved to your Actions cache. Built from test. To stop it, delete this file.
+
+name: fenvix side-by-side
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: fenvix-side-by-side-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fenvix-side-by-side:
+    name: fenvix side-by-side (does not gate)
+    runs-on: fenvix
+    continue-on-error: true
+    timeout-minutes: 60
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: --health-cmd pg_isready --health-interval 5s
+    steps:
+      - id: fenvix_gate
+        shell: bash
+        working-directory: /tmp
+        continue-on-error: true
+        run: if [ -f /etc/fenvix/sbs-skip ]; then echo run=false >> "$GITHUB_OUTPUT"; else echo run=true >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          package-manager-cache: false
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - run: npm ci
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - name: Tests
+        run: node --test test/
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+recorded step: {"workflow":".github/workflows/fenvix-side-by-side.yml","job":"fenvix-side-by-side","command":"node --test test/","runner":"node-test","args":["test/"],"reason":null,"wd":"","path":"side-by-side"}
+
+######## docs/hookup-check/fixtures/nodetest-pg-steps-ci.yml
+choice: change job=test language=node testRunner=node:test
+---- move path
+REFUSED (state unsupported): steps that use sudo are not supported yet
+---- side-by-side file
+REFUSED: test: steps that use sudo are not supported yet
+
+######## docs/hookup-check/fixtures/vitest-ci.yml
+choice: change job=test language=node testRunner=vitest
+---- move path
+--- a/.github/workflows/vitest-ci.yml
++++ b/.github/workflows/vitest-ci.yml
+@@ -5,7 +5,7 @@
+   pull_request:
+ jobs:
+   test:
+-    runs-on: ubuntu-latest
++    runs-on: fenvix
+     steps:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+recorded step: {"workflow":".github/workflows/vitest-ci.yml","job":"test","command":"npx vitest run","runner":"vitest","args":["run"],"reason":null,"wd":"","path":"move"}
+---- side-by-side file
+# fenvix side-by-side: runs a copy of your test job on fenvix, next to your own workflow, which stays as it is and
+# decides green or red alone. This workflow never gates: every step continues on error, nothing is pushed, nothing
+# is saved to your Actions cache. Built from test. To stop it, delete this file.
+
+name: fenvix side-by-side
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: fenvix-side-by-side-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fenvix-side-by-side:
+    name: fenvix side-by-side (does not gate)
+    runs-on: fenvix
+    continue-on-error: true
+    timeout-minutes: 60
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - id: fenvix_gate
+        shell: bash
+        working-directory: /tmp
+        continue-on-error: true
+        run: if [ -f /etc/fenvix/sbs-skip ]; then echo run=false >> "$GITHUB_OUTPUT"; else echo run=true >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          package-manager-cache: false
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - run: npm ci
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+      - name: Unit tests
+        run: npx vitest run
+        continue-on-error: true
+        if: steps.fenvix_gate.outputs.run == 'true'
+recorded step: {"workflow":".github/workflows/fenvix-side-by-side.yml","job":"fenvix-side-by-side","command":"npx vitest run","runner":"vitest","args":["run"],"reason":null,"wd":"","path":"side-by-side"}
