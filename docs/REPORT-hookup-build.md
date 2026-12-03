@@ -2,13 +2,13 @@ BLOCKED
 
 # Block D build, the hookup: report
 
-**Status.** The tests and the build are finished, and every test passes. P1, P2, P3 and exam item (b) are MEASURED on GitHub-hosted runners set up as fenvix machines. Two wrapper bugs they found are fixed, at 77e1ad9 and 7c6d0ed. The three defects of code review round 1 are fixed (section "Code review round 1"). What is left waits for a machine built from the image: probes P4 and P5, and exam items a (with Postgres), c and d.
+**Status.** The tests and the build are finished, and every test passes. P1, P2, P3 and exam item (b) are MEASURED on GitHub-hosted runners set up as fenvix machines. Two wrapper bugs they found are fixed, at 77e1ad9 and 7c6d0ed. The defects of code review rounds 1 and 2 are fixed (sections "Code review round 1" and "Code review round 2"). What is left waits for a machine built from the image: probes P4 and P5, and exam items a (with Postgres), c and d.
 The access is named below. Exam item (e), the reviewer's fixtures run as wrapper tests, is done.
 
 **Order and inputs.** Work order: new-brain `main`,
 `gstack/projects/Mircoguidetti-new-brain/specs/20261203-hookup-build.md`. Plan:
 `main-eng-review-block-d-hookup-20261203.md`, sections 1, 3, 4, 5 and 9. Branch: `claude/hookup-build` from `main`
-1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), `6e7ed8f` (report), `77e1ad9` and `7c6d0ed` (fixes found by P1 and P2), `f8203e3` (review round 1 tests, red), `5d006bb` (review round 1 fixes), then this update. The engine,
+1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), `6e7ed8f` (report), `77e1ad9` and `7c6d0ed` (fixes found by P1 and P2), `f8203e3` (review round 1 tests, red), `5d006bb` (review round 1 fixes), `b4a91a4` (report), `48b8854` (review round 2 tests, red), `5074818` (review round 2 fixes), then this update. The engine,
 `fenvix-engine-cli` `claude/release-1` 028dfbf, was only read.
 
 Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
@@ -20,7 +20,7 @@ Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
 | github-app typecheck | `cd github-app && npm run typecheck` | clean. MEASURED |
 | github-app unit | `npm run test:unit` | 279 pass, 0 fail (237 before this block). MEASURED |
 | github-app integration (scratch Postgres 16, `scripts/prepare-test-db.sh`, now including 0022 twice) | `npm run test:integration` | 190 pass, 0 fail. MEASURED |
-| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 184 pass, 0 fail, 0 skipped after review round 1. Without `FENVIX_ENGINE_CLI`, 1 of them (the real-engine case) is skipped. MEASURED |
+| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 188 pass, 0 fail, 0 skipped after review round 2. Without `FENVIX_ENGINE_CLI`, 1 of them (the real-engine case) is skipped. MEASURED |
 | shellcheck on `install.sh`, `fenvix-bash`, `fenvix-job-completed` | `shellcheck -s bash ...` (shellcheck-py 0.x installed here; the infra test runs it when it is on PATH) | clean. MEASURED |
 
 The new tests come first in `bfad71d`. MEASURED red before the build: missing exports and no wrapper.
@@ -134,6 +134,18 @@ Three defects were fixed exactly as asked, tests first. My tests are in `infra/g
 | DEF-3 (minor): unmatched calls saw `$0 = /usr/bin/bash` | Both plain exits are `exec -a "${0##*/}" /usr/bin/bash "$@"`. | `argv0.test.sh`: `bash -c`, `bash -s` and piped bash all see `bash` through the wrapper. Unit test for `-c` and `-s`. The argv/environment identity test still passes. |
 
 The review's "later" list was not acted on, as asked.
+
+## Code review round 2 (new-brain `review-block-d-code-round-2.md`, on b4a91a4; the last round)
+
+Three defects were fixed, tests first. My tests are in `infra/github-app/test/hookup-wrapper.test.ts`, the block "code review round 2"; they failed on b4a91a4 (commit 48b8854). The reviewer's scripts (`block-d-code-review-2-tests/`), and round 1's again, were run against the fixed checkout (5074818). MEASURED.
+
+| Defect | Fix | Check |
+|---|---|---|
+| DEF-R2-1 (critical): under `#!/usr/bin/bash -p`, an exported `SHELLOPTS`/`BASHOPTS` reached the step as the wrapper's own (with `privileged`), so errexit, pipefail and shopts were lost and a red step turned green | Every call the wrapper does not take — both plain exits, and the D-8 rerun — goes through `fx_bash`. When neither variable is exported, nothing changes: `exec -a <argv0> /usr/bin/bash "$@"`. When one is exported (`${SHELLOPTS@a}` contains `x`), the wrapper reads the caller's original values from `/proc/$$/environ`, then `fenvix-step exec-bash` `execve`s `/usr/bin/bash` with three things: the exact environment block bash `-p` passed on (`/proc/self/environ`, read before Python changes anything), the caller's `SHELLOPTS`/`BASHOPTS` put back (or removed when the caller had none), and the same argv[0]. `-p` stays, so the wrapper still reads no `BASH_ENV` and imports no function. | `shellopts-false-green.test.sh`: cases A and B give `exit=1` through the wrapper as without it; case C gives `0 match(es)` in both. My test runs the same cases on both runner forms and compares output and exit exactly, plus the variables the step sees. |
+| DEF-R2-2 (minor): `$BASH` was the wrapper's path in every step | The runner's three step forms get argv[0] `/usr/bin/bash`; other calls keep `${0##*/}` (DEF-3). | `bash-var.test.sh`: the step line reads `BASH=/usr/bin/bash`. The by-name `bash -c` line still names the wrapper: the review says no wrapper first on PATH can change that (its "later" item 3). `argv0.test.sh` (round 1): `bash` in all three lines. My test checks all three forms and `bash -c`. |
+| DEF-R2-3 (minor): a matched step with an exported function went to the engine | Fixed patch: any `BASH_FUNC_*` in the environment runs the step as written, with `engine not used: an exported shell function is set (<names>)`. | `exported-function.test.sh`: the function runs through the wrapper (`FUNCTION npx vitest run ...`) and not-used is written. My test does the same. |
+
+Round 1's scripts still pass on 5074818: `argv0`, `bash-env` and `bash-env-gate`. `imds-escape.sh` was not re-run this round because `fenvix-imds-block` did not change. The review's "later" list was left alone, as asked; that includes its item 1, `ENV` being wider than needed.
 
 ## Cases the plan does not settle, and differences from the plan
 
