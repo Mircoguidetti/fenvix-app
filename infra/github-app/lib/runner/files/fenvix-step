@@ -70,7 +70,11 @@ def decide(script):
         text = f.read()
     same = [s for s in mine if isinstance(s.get("command"), str) and s["command"].encode("utf-8") == text]
     if not same:
-        write_not_used("no step ran the recorded test command", weak=True)
+        # Every other step of the job lands here too. A recorded step that runs as written anyway (shell sh: it never
+        # reaches this wrapper) keeps its own reason; else the test command changed or never ran.
+        r = mine[0]
+        weak = r.get("reason") if not r.get("runner") and r.get("reason") else "no step ran the recorded test command"
+        write_not_used(weak, weak=True)
         return plain()
     s = same[0]
     if not s.get("runner"):

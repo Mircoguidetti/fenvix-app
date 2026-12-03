@@ -170,6 +170,13 @@ describe("the bash wrapper: anything else runs exactly as written", () => {
       assert.equal(notUsed(m), `engine not used: node ${node} (the engine runs on node22, node24, node26)\n`);
     });
   }
+  it("another step of a job whose recorded step never reaches the wrapper (shell sh): its recorded reason, not \"no step ran\"", () => {
+    // protects=the reason P2 measured being hidden (probe-wrapped run 47121275539, vitest-shell-sh: npm ci wrote "no
+    // step ran the recorded test command"); fails_when=the weak line wins over the recorded reason; no_claim=-.
+    const m = machine();
+    step(m, "npm ci", [{ command: "npx vitest run", runner: null, args: null, reason: "the step's shell is sh: only bash steps reach the engine (shell sh)", path: "side-by-side" }]);
+    assert.equal(notUsed(m), "engine not used: the step's shell is sh: only bash steps reach the engine (shell sh)\n");
+  });
   it("an unrecognized recorded step (npm test): plain, written with its reason", () => {
     const m = machine();
     writeFileSync(join(m.tools, "npm"), "#!/usr/bin/env bash\necho \"PLAIN npm $*\"\n"); chmodSync(join(m.tools, "npm"), 0o755);
