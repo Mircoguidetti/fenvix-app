@@ -2,13 +2,13 @@ BLOCKED
 
 # Block D build, the hookup: report
 
-**Status.** The tests and the build are finished, and every test passes. P1, P2, P3 and exam item (b) are MEASURED on GitHub-hosted runners set up as fenvix machines. Two wrapper bugs they found are fixed, at 77e1ad9 and 7c6d0ed. What is left waits for a machine built from the image: probes P4 and P5, and exam items a (with Postgres), c and d.
+**Status.** The tests and the build are finished, and every test passes. P1, P2, P3 and exam item (b) are MEASURED on GitHub-hosted runners set up as fenvix machines. Two wrapper bugs they found are fixed, at 77e1ad9 and 7c6d0ed. The three defects of code review round 1 are fixed (section "Code review round 1"). What is left waits for a machine built from the image: probes P4 and P5, and exam items a (with Postgres), c and d.
 The access is named below. Exam item (e), the reviewer's fixtures run as wrapper tests, is done.
 
 **Order and inputs.** Work order: new-brain `main`,
 `gstack/projects/Mircoguidetti-new-brain/specs/20261203-hookup-build.md`. Plan:
 `main-eng-review-block-d-hookup-20261203.md`, sections 1, 3, 4, 5 and 9. Branch: `claude/hookup-build` from `main`
-1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), `6e7ed8f` (report), `77e1ad9` and `7c6d0ed` (fixes found by P1 and P2), then this update. The engine,
+1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), `6e7ed8f` (report), `77e1ad9` and `7c6d0ed` (fixes found by P1 and P2), `f8203e3` (review round 1 tests, red), `5d006bb` (review round 1 fixes), then this update. The engine,
 `fenvix-engine-cli` `claude/release-1` 028dfbf, was only read.
 
 Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
@@ -20,7 +20,7 @@ Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
 | github-app typecheck | `cd github-app && npm run typecheck` | clean. MEASURED |
 | github-app unit | `npm run test:unit` | 279 pass, 0 fail (237 before this block). MEASURED |
 | github-app integration (scratch Postgres 16, `scripts/prepare-test-db.sh`, now including 0022 twice) | `npm run test:integration` | 190 pass, 0 fail. MEASURED |
-| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 177 pass, 0 fail, 0 skipped at 7c6d0ed. Without `FENVIX_ENGINE_CLI`, 1 of them (the real-engine case) is skipped. MEASURED |
+| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 184 pass, 0 fail, 0 skipped after review round 1. Without `FENVIX_ENGINE_CLI`, 1 of them (the real-engine case) is skipped. MEASURED |
 | shellcheck on `install.sh`, `fenvix-bash`, `fenvix-job-completed` | `shellcheck -s bash ...` (shellcheck-py 0.x installed here; the infra test runs it when it is on PATH) | clean. MEASURED |
 
 The new tests come first in `bfad71d`. MEASURED red before the build: missing exports and no wrapper.
@@ -122,6 +122,18 @@ The job-completed hook then runs as a last step. `probe-inner.yml` runs the same
 2. For a self-hosted runner from a cloud session: the Actions service hosts in this environment's network allowlist,
    and `/actions/runners` and `/actions/secrets` allowed by the session's GitHub proxy. These were not requested: an
    environment change asks the founder for approval (founder rule 4). The probes above ran without them.
+
+## Code review round 1 (new-brain `review-block-d-code-round-1.md`, on 20f1463)
+
+Three defects were fixed exactly as asked, tests first. My tests are in `infra/github-app/test/hookup-wrapper.test.ts`, the blocks "code review round 1" and "DEF-1". The reviewer's scripts (`block-d-code-review-1-tests/`) were run against the fixed checkout in this container, as root. MEASURED.
+
+| Defect | Fix | Check |
+|---|---|---|
+| DEF-1 (critical): the job user's subordinate ids reached the metadata service through rootlesskit | `fenvix-imds-block` also rejects `169.254.169.254` (and `fd00:ec2::254`) for every subuid range (`--uid-owner`) and subgid range (`--gid-owner`) of `fenvix`. The ranges are read from `/etc/subuid` and `/etc/subgid`, not hard-coded. The block runs before the rootless daemon and both runner units: they `Require` it and are ordered `After` it (a test checks this). The file moved to the block D image component, because the main one would have been 16,263 characters, over the limit; it is written before `install.sh` enables the unit. | `imds-escape.sh` with the branch's own block: case 3 (ns uid 1 = host uid 100000) now gives `curl: (7) ... exit=7`. Before the fix it gave `SECRET-USER-DATA exit=0`. Rules after the fix: `--uid-owner 100000-165535` and `--gid-owner 100000-165535`. A unit test checks one rule per range for v4 and v6. **AppArmor is not enforced in containers: run `imds-escape.sh` again on the P4 machine.** |
+| DEF-2 (critical): `bash -p` skips `BASH_ENV`, so the node check and the engine see another node and environment | Fixed patch: when the recorded step matches but `BASH_ENV`, `ENV`, `SHELLOPTS` or `BASHOPTS` is set, the step runs as written, with `engine not used: <NAME> is set (the step's environment or options come from what the engine does not read)`. | `bash-env.test.sh`: plain run, `node v20.3.0, DATABASE_URL=postgres://...`, exit 0, not-used written. `bash-env-gate.test.sh`: the same, exit 0, so the job stays green. Unit tests cover each of the four variables, side by side and the gate. |
+| DEF-3 (minor): unmatched calls saw `$0 = /usr/bin/bash` | Both plain exits are `exec -a "${0##*/}" /usr/bin/bash "$@"`. | `argv0.test.sh`: `bash -c`, `bash -s` and piped bash all see `bash` through the wrapper. Unit test for `-c` and `-s`. The argv/environment identity test still passes. |
+
+The review's "later" list was not acted on, as asked.
 
 ## Cases the plan does not settle, and differences from the plan
 
