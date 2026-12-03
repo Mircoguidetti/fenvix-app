@@ -1,19 +1,26 @@
 #!/usr/bin/bash -p
 # fenvix: the `bash` the GitHub runner finds first on its PATH ($FENVIX_HOME/bin/bash -> this file; block D, D-1).
-# The runner starts every bash `run:` step as `bash --noprofile --norc -eo pipefail <RUNNER_TEMP>/<id>.sh`. This
-# wrapper starts the fenvix engine only for the test step recorded at onboarding (FENVIX_TEST_STEPS_B64), on an exact
-# match, through fenvix-step; every other call is `exec /usr/bin/bash` with the same arguments and environment.
+# The runner starts a bash `run:` step as `bash -e <RUNNER_TEMP>/<id>.sh` (no `shell:`) or `bash --noprofile --norc -e -o
+# pipefail <file>` (`shell: bash`), MEASURED on GitHub-hosted runners (fenvix-hookup-test probe-wrapped, 2026-12-03);
+# `-eo pipefail` is the documented spelling. This wrapper starts the fenvix engine only for the test step recorded at
+# onboarding (FENVIX_TEST_STEPS_B64), on an exact match, through fenvix-step; every other call is `exec /usr/bin/bash`
+# with the same arguments and environment.
 # -p: the wrapper itself reads no BASH_ENV and imports no exported function (the bash it execs does, as without it).
-if [ "${GITHUB_ACTIONS:-}" != true ] || [ -z "${FENVIX_TEST_STEPS_B64:-}" ] || [ -z "${RUNNER_TEMP:-}" ] || [ "$#" -ne 5 ] \
-  || [ "$1" != --noprofile ] || [ "$2" != --norc ] || [ "$3" != -eo ] || [ "$4" != pipefail ] \
-  || [[ "$5" != "$RUNNER_TEMP"/* ]] || [ ! -f "$5" ]; then
+fx_script=""
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${FENVIX_TEST_STEPS_B64:-}" ] && [ -n "${RUNNER_TEMP:-}" ]; then
+  if [ "$#" -eq 2 ] && [ "$1" = -e ]; then fx_script="$2"
+  elif [ "$#" -eq 6 ] && [ "$1 $2 $3 $4 $5" = "--noprofile --norc -e -o pipefail" ]; then fx_script="$6"
+  elif [ "$#" -eq 5 ] && [ "$1 $2 $3 $4" = "--noprofile --norc -eo pipefail" ]; then fx_script="$5"
+  fi
+fi
+if [ -z "$fx_script" ] || [[ "$fx_script" != "$RUNNER_TEMP"/* ]] || [ ! -f "$fx_script" ]; then
   exec /usr/bin/bash "$@"
 fi
 
 fx_step="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/fenvix-step"
 fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=()
 # The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
-fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$5" 2>/dev/null)" && eval "$fx_decision"
+fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_script" 2>/dev/null)" && eval "$fx_decision"
 if [ "$fx_action" != engine ]; then
   exec /usr/bin/bash "$@"
 fi

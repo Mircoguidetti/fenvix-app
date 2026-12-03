@@ -20,7 +20,10 @@ import { fileURLToPath } from "node:url";
 const FILES = fileURLToPath(new URL("../lib/runner/files/", import.meta.url));
 const WRAPPER = join(FILES, "fenvix-bash");
 const FX = fileURLToPath(new URL("./fixtures/block-d-probes/", import.meta.url));
-const RUNNER_FORM = ["--noprofile", "--norc", "-eo", "pipefail"];
+// MEASURED on GitHub-hosted runners (fenvix-hookup-test probe-wrapped): no `shell:` gives `bash -e <file>`, `shell: bash`
+// gives `bash --noprofile --norc -e -o pipefail <file>`; `-eo pipefail` is the documented spelling.
+const RUNNER_FORM = ["-e"];
+const FORMS = [["-e"], ["--noprofile", "--norc", "-e", "-o", "pipefail"], ["--noprofile", "--norc", "-eo", "pipefail"]];
 const AUDITED = `_AUDITED_RUNTIMES = ("cpython3.12", "cpython3.13", "cpython3.14", "node22", "node24", "node26")  # AUDITED_RUNTIMES`;
 
 interface Step { repository?: string; workflow?: string; job?: string; command: string; runner: string | null; args: string[] | null; reason?: string | null; wd?: string; path: "move" | "side-by-side"; switch_on?: boolean }
@@ -120,6 +123,17 @@ describe("the bash wrapper (D-1, D-9): when it starts the engine", () => {
   });
 });
 
+describe("the bash wrapper: the runner's three argv forms all reach the matcher", () => {
+  for (const form of FORMS) {
+    it(`bash ${form.join(" ")} <file>: the engine starts`, () => {
+      const m = machine();
+      const r = step(m, "npx vitest run", [VITEST], { argv: [...form, join(m.temp, "c0ffee.sh")] });
+      assert.equal(r.status, 0, r.out);
+      assert.ok(engineRan(m));
+    });
+  }
+});
+
 describe("the bash wrapper: anything else runs exactly as written", () => {
   it("one byte off: plain /usr/bin/bash, written as not used (the command changed)", () => {
     // protects=D-1 condition 2, failure mode "the customer edits the test command later"; fails_when=a near match
@@ -169,7 +183,8 @@ describe("the bash wrapper: anything else runs exactly as written", () => {
     const cases: { argv?: (m: M) => string[]; actions?: boolean; list?: boolean }[] = [
       { argv: (m) => [...RUNNER_FORM, join(m.temp, "c0ffee.sh"), "--posix"] },
       { argv: () => ["-c", "npx vitest run"] },
-      { argv: (m) => ["--noprofile", "--norc", "-e", "-o", "pipefail", join(m.temp, "c0ffee.sh")] },
+      { argv: (m) => ["--noprofile", "--norc", "-e", join(m.temp, "c0ffee.sh")] },
+      { argv: (m) => ["-e", "-o", "pipefail", join(m.temp, "c0ffee.sh")] },
       { argv: (m) => { const f = join(m.root, "elsewhere.sh"); writeFileSync(f, "npx vitest run"); return [...RUNNER_FORM, f]; } },
       { actions: false },
       { list: false },
