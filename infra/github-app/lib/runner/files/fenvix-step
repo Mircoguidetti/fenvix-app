@@ -7,7 +7,7 @@
 
 The engine runs only when, in order (D-1): the repository, the workflow file of GITHUB_WORKFLOW_REF and GITHUB_JOB name
 a step of FENVIX_TEST_STEPS_B64; the script file equals its recorded command byte for byte; the command is a recognized
-form; the `node` first on the step's PATH is one of the engine's audited runtimes (fenvix-run `_AUDITED_RUNTIMES`); the
+form; none of BASH_ENV, ENV, SHELLOPTS, BASHOPTS is set (bash would read them first); the `node` first on the step's PATH is one of the engine's audited runtimes (fenvix-run `_AUDITED_RUNTIMES`); the
 step runs in the recorded working directory; and, on the move path, the repository's parallel switch is on (D-8).
 When the triple matches and a later condition fails, `engine not used: <reason>` goes to
 $RUNNER_TEMP/fenvix/not-used.txt (the job-completed hook sends it). "No step ran the recorded test command" (condition
@@ -77,6 +77,13 @@ def decide(script):
         write_not_used(weak, weak=True)
         return plain()
     s = same[0]
+    # /usr/bin/bash reads these before the step (BASH_ENV: a file it sources; SHELLOPTS/BASHOPTS: options); the wrapper
+    # (bash -p) and the engine do not, so the node and the environment could differ from the step's (review round 1,
+    # DEF-2). Fixed patch: the step runs as written.
+    for name in ("BASH_ENV", "ENV", "SHELLOPTS", "BASHOPTS"):
+        if os.environ.get(name):
+            write_not_used(f"{name} is set (the step's environment or options come from what the engine does not read)")
+            return plain()
     if not s.get("runner"):
         write_not_used(s.get("reason") or "the test step is not one of the recognized forms")
         return plain()

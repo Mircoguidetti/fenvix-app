@@ -1,12 +1,32 @@
 #!/usr/bin/env bash
 # The user data (served by the instance metadata service) holds this machine's credentials: the summary credential,
 # the per-job cache token, the just-in-time configuration or the registration token. Job code runs as `fenvix`: it
-# must not reach the metadata service, and neither does the poster.
+# must not reach the metadata service, and neither does the poster. Nor do the job user's subordinate ids (block D,
+# review round 1 DEF-1): with uidmap and rootlesskit on the machine, a job can run as a subordinate uid in the host
+# network (rootlesskit --net=host, then setpriv), so every subuid and subgid range of `fenvix` in /etc/subuid and
+# /etc/subgid is rejected too. Runs before the rootless daemon and the runner (their units Require and follow it).
 set -euo pipefail
+SUBUID="${FENVIX_SUBUID:-/etc/subuid}"
+SUBGID="${FENVIX_SUBGID:-/etc/subgid}"
+reject() {  # $1 --uid-owner|--gid-owner, $2 a user name or an id range
+  iptables -C OUTPUT -d 169.254.169.254 -m owner "$1" "$2" -j REJECT 2>/dev/null \
+    || iptables -I OUTPUT -d 169.254.169.254 -m owner "$1" "$2" -j REJECT
+  ip6tables -C OUTPUT -d fd00:ec2::254 -m owner "$1" "$2" -j REJECT 2>/dev/null \
+    || ip6tables -I OUTPUT -d fd00:ec2::254 -m owner "$1" "$2" -j REJECT || true
+}
 for u in fenvix fenvix-post; do
   id "$u" >/dev/null 2>&1 || continue
-  iptables -C OUTPUT -d 169.254.169.254 -m owner --uid-owner "$u" -j REJECT 2>/dev/null \
-    || iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner "$u" -j REJECT
-  ip6tables -C OUTPUT -d fd00:ec2::254 -m owner --uid-owner "$u" -j REJECT 2>/dev/null \
-    || ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --uid-owner "$u" -j REJECT || true
+  reject --uid-owner "$u"
 done
+# Subordinate ranges, as /etc/subuid and /etc/subgid give them (name:start:count), never a fixed range.
+ranges() {  # $1 the file
+  [ -f "$1" ] || return 0
+  local name start count
+  while IFS=: read -r name start count; do
+    [ "$name" = fenvix ] || continue
+    [[ "$start" =~ ^[0-9]+$ && "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ] || continue
+    echo "$start-$((start + count - 1))"
+  done <"$1"
+}
+for r in $(ranges "$SUBUID"); do reject --uid-owner "$r"; done
+for r in $(ranges "$SUBGID"); do reject --gid-owner "$r"; done

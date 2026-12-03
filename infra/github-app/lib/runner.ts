@@ -8,7 +8,6 @@ const FILES_DIR = new URL("./runner/files/", import.meta.url);
 /** Baked into the runner image (demo and per-job machines): [file, path on the machine, mode]. */
 export const RUNNER_FILES: [string, string, string][] = [
   ["install.sh", "/opt/fenvix/install.sh", "0755"],
-  ["fenvix-imds-block", "/opt/fenvix/bin/fenvix-imds-block", "0755"],
   ["fenvix-register", "/opt/fenvix/bin/fenvix-register", "0755"],
   ["fenvix-summary-credential", "/opt/fenvix/bin/fenvix-summary-credential", "0755"],
   ["fenvix-job-completed", "/opt/fenvix/bin/fenvix-job-completed", "0755"],
@@ -34,10 +33,12 @@ export const RUNNER_FILES: [string, string, string][] = [
 ];
 
 /**
- * Block D (the hookup): the runner's `bash` (install.sh links $FENVIX_HOME/bin/bash to it), its matcher and rootless
- * Docker's unit. Written by an image component of their own, before install.sh (the first is at its size limit).
+ * Block D (the hookup): the runner's `bash` (install.sh links $FENVIX_HOME/bin/bash to it), its matcher, rootless
+ * Docker's unit, and the metadata block. Written by an image component of their own, before install.sh (the first is at its size limit).
  */
 export const HOOKUP_FILES: [string, string, string][] = [
+  // the metadata block (with the job user's subordinate ids since block D's review); install.sh enables its unit
+  ["fenvix-imds-block", "/opt/fenvix/bin/fenvix-imds-block", "0755"],
   ["fenvix-bash", "/opt/fenvix/bin/fenvix-bash", "0755"],
   ["fenvix-step", "/opt/fenvix/bin/fenvix-step", "0755"],
   ["fenvix-dockerd.service", "/etc/systemd/system/fenvix-dockerd.service", "0644"],

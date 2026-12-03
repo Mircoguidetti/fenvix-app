@@ -4,7 +4,7 @@
 # pipefail <file>` (`shell: bash`), MEASURED on GitHub-hosted runners (fenvix-hookup-test probe-wrapped, 2026-12-03);
 # `-eo pipefail` is the documented spelling. This wrapper starts the fenvix engine only for the test step recorded at
 # onboarding (FENVIX_TEST_STEPS_B64), on an exact match, through fenvix-step; every other call is `exec /usr/bin/bash`
-# with the same arguments and environment.
+# with the same arguments, environment and argv[0] (`exec -a`: a call by name keeps $0 = bash).
 # -p: the wrapper itself reads no BASH_ENV and imports no exported function (the bash it execs does, as without it).
 fx_script=""
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${FENVIX_TEST_STEPS_B64:-}" ] && [ -n "${RUNNER_TEMP:-}" ]; then
@@ -14,7 +14,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${FENVIX_TEST_STEPS_B64:-}" ] && [ 
   fi
 fi
 if [ -z "$fx_script" ] || [[ "$fx_script" != "$RUNNER_TEMP"/* ]] || [ ! -f "$fx_script" ]; then
-  exec /usr/bin/bash "$@"
+  exec -a "${0##*/}" /usr/bin/bash "$@"
 fi
 
 fx_step="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/fenvix-step"
@@ -22,7 +22,7 @@ fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=()
 # The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
 fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_script" 2>/dev/null)" && eval "$fx_decision"
 if [ "$fx_action" != engine ]; then
-  exec /usr/bin/bash "$@"
+  exec -a "${0##*/}" /usr/bin/bash "$@"
 fi
 
 echo "[fenvix] the test step runs through the fenvix engine: fenvix-run node --runner $fx_runner"
