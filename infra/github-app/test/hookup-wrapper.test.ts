@@ -449,3 +449,50 @@ describe("DEF-1: fenvix-imds-block also blocks the job user's subordinate ids", 
     }
   });
 });
+
+describe("code review round 2 (new-brain review-block-d-code-round-2.md)", () => {
+  /** The same call through the wrapper and through /usr/bin/bash: [exit, output] each. */
+  function both(m: M, script: string, argv: (f: string) => string[], env: Record<string, string>, steps: Step[] = [{ ...VITEST, job: "other" }]) {
+    const file = join(m.temp, "step.sh"); writeFileSync(file, script);
+    const base = { PATH: `${m.tools}:/usr/bin:/bin`, HOME: m.root, FENVIX_HOME: m.home, RUNNER_TEMP: m.temp, GITHUB_WORKSPACE: m.ws, GITHUB_ACTIONS: "true",
+      GITHUB_REPOSITORY: "acme/shop", GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/ci.yml@refs/heads/main", GITHUB_JOB: "test", FENVIX_TEST_STEPS_B64: b64(steps), ...env };
+    const w = spawnSync(WRAPPER, argv(file), { cwd: m.ws, env: base, encoding: "utf8" });
+    const d = spawnSync("/usr/bin/bash", argv(file), { cwd: m.ws, env: base, encoding: "utf8" });
+    return { wrapped: [w.status, w.stdout + w.stderr], direct: [d.status, d.stdout + d.stderr] };
+  }
+  const forms: [string, (f: string) => string[]][] = [["bash -e <file>", (f) => ["-e", f]], ["bash --noprofile --norc -e -o pipefail <file>", (f) => ["--noprofile", "--norc", "-e", "-o", "pipefail", f]]];
+  for (const [fname, argv] of forms) {
+    it(`DEF-R2-1 (${fname}): an exported SHELLOPTS/BASHOPTS reaches the step and its child bash as the caller's`, () => {
+      // protects=priority 1 and 2: a red step stays red (review round 2, cases A, B, C); fails_when=the wrapper's
+      // privileged options replace the caller's; no_claim=-.
+      const m = machine();
+      writeFileSync(join(m.ws, "check.sh"), 'false\necho "check.sh: went on after a failed command"\n');
+      writeFileSync(join(m.ws, "glob.sh"), 'files=(*.none)\necho "${#files[@]} match(es)"\n');
+      const A = both(m, "set -o pipefail\nexport SHELLOPTS\nbash ./check.sh\n", argv, {});
+      assert.deepEqual(A.wrapped, A.direct); assert.equal(A.direct[0], 1);
+      const B = both(m, 'false | true\necho "step B went on"\n', argv, { SHELLOPTS: "errexit:pipefail" });
+      assert.deepEqual(B.wrapped, B.direct); assert.equal(B.direct[0], 1);
+      const C = both(m, "shopt -s nullglob\nexport BASHOPTS\nbash ./glob.sh\n", argv, {});
+      assert.deepEqual(C.wrapped, C.direct); assert.equal(C.direct[1], "0 match(es)\n");
+      const D = both(m, 'echo "$SHELLOPTS|$BASHOPTS"; env | grep -E "^(SHELLOPTS|BASHOPTS)=" | sort\n', argv, { SHELLOPTS: "errexit", BASHOPTS: "nullglob" });
+      assert.deepEqual(D.wrapped, D.direct);
+    });
+  }
+  it("DEF-R2-2: $BASH is /usr/bin/bash in a step the runner starts (all three forms); a call by name keeps $0 = bash", () => {
+    const m = machine();
+    for (const argv of [...forms.map(([, a]) => a), (f: string) => ["--noprofile", "--norc", "-eo", "pipefail", f]]) {
+      const r = both(m, 'echo "BASH=$BASH"\n', argv, {});
+      assert.deepEqual(r.wrapped, [0, "BASH=/usr/bin/bash\n"]);
+    }
+    const bin = join(m.root, "bin2"); mkdirSync(bin); symlinkSync(WRAPPER, join(bin, "bash"));
+    const c = spawnSync("/usr/bin/env", ["bash", "-c", 'echo "$0"'], { env: { PATH: `${bin}:/usr/bin:/bin` }, encoding: "utf8" });
+    assert.equal(c.stdout, "bash\n");
+  });
+  it("DEF-R2-3: a matched step with an exported function: runs as written (the function), written as not used", () => {
+    const m = machine();
+    const r = step(m, "npx vitest run", [VITEST], { env: { "BASH_FUNC_npx%%": '() {  echo "FUNCTION npx $*"\n}' } });
+    assert.equal(engineRan(m), false);
+    assert.match(r.out, /FUNCTION npx vitest run/);
+    assert.equal(notUsed(m), "engine not used: an exported shell function is set (BASH_FUNC_npx%%)\n");
+  });
+});
