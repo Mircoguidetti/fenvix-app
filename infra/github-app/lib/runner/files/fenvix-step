@@ -4,10 +4,12 @@
     fenvix-step decide <script file>   prints shell assignments for the wrapper: fx_action=engine|plain and, for the
                                        engine, fx_run, fx_runner, fx_project, fx_gate, fx_args
     fenvix-step judge <engine exit>    after the engine on a gating run: prints stand or plain (D-8)
+    fenvix-step exec-bash <argv0> <has SHELLOPTS> <SHELLOPTS> <has BASHOPTS> <BASHOPTS> <args...>
+                                       /usr/bin/bash with the caller's own SHELLOPTS/BASHOPTS (the wrapper's -p hides them)
 
 The engine runs only when, in order (D-1): the repository, the workflow file of GITHUB_WORKFLOW_REF and GITHUB_JOB name
 a step of FENVIX_TEST_STEPS_B64; the script file equals its recorded command byte for byte; the command is a recognized
-form; none of BASH_ENV, ENV, SHELLOPTS, BASHOPTS is set (bash would read them first); the `node` first on the step's PATH is one of the engine's audited runtimes (fenvix-run `_AUDITED_RUNTIMES`); the
+form; none of BASH_ENV, ENV, SHELLOPTS, BASHOPTS and no exported function (BASH_FUNC_*) is set (bash would read them first); the `node` first on the step's PATH is one of the engine's audited runtimes (fenvix-run `_AUDITED_RUNTIMES`); the
 step runs in the recorded working directory; and, on the move path, the repository's parallel switch is on (D-8).
 When the triple matches and a later condition fails, `engine not used: <reason>` goes to
 $RUNNER_TEMP/fenvix/not-used.txt (the job-completed hook sends it). "No step ran the recorded test command" (condition
@@ -84,6 +86,11 @@ def decide(script):
         if os.environ.get(name):
             write_not_used(f"{name} is set (the step's environment or options come from what the engine does not read)")
             return plain()
+    # bash imports exported functions (BASH_FUNC_<name>%%) before the step; the engine does not (review round 2).
+    funcs = sorted(k for k in os.environ if k.startswith("BASH_FUNC_"))
+    if funcs:
+        write_not_used(f"an exported shell function is set ({', '.join(funcs)[:120]})")
+        return plain()
     if not s.get("runner"):
         write_not_used(s.get("reason") or "the test step is not one of the recognized forms")
         return plain()
@@ -143,7 +150,24 @@ def judge(code):
     return 0
 
 
+def exec_bash(a0, has_so, so, has_bo, bo, args):
+    """/usr/bin/bash with argv[0] a0, in the environment the wrapper was given (review round 2, DEF-R2-1): the block
+    bash -p passed on (this process's initial environment, read before Python changes anything), with the caller's
+    own SHELLOPTS and BASHOPTS put back, or removed when the caller had none."""
+    with open("/proc/self/environ", "rb") as f:
+        env = dict(kv.split(b"=", 1) for kv in f.read().split(b"\0") if b"=" in kv)
+    for name, has, value in ((b"SHELLOPTS", has_so, so), (b"BASHOPTS", has_bo, bo)):
+        if has == "1":
+            env[name] = os.fsencode(value)
+        else:
+            env.pop(name, None)
+    env[b"_"] = b"/usr/bin/bash"
+    os.execve("/usr/bin/bash", [a0, *args], env)
+
+
 def main(argv):
+    if len(argv) >= 7 and argv[1] == "exec-bash":
+        return exec_bash(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7:])
     if len(argv) == 3 and argv[1] == "decide":
         return decide(argv[2])
     if len(argv) == 3 and argv[1] == "judge" and argv[2].isdigit():

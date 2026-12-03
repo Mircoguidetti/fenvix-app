@@ -3,26 +3,42 @@
 # The runner starts a bash `run:` step as `bash -e <RUNNER_TEMP>/<id>.sh` (no `shell:`) or `bash --noprofile --norc -e -o
 # pipefail <file>` (`shell: bash`), MEASURED on GitHub-hosted runners (fenvix-hookup-test probe-wrapped, 2026-12-03);
 # `-eo pipefail` is the documented spelling. This wrapper starts the fenvix engine only for the test step recorded at
-# onboarding (FENVIX_TEST_STEPS_B64), on an exact match, through fenvix-step; every other call is `exec /usr/bin/bash`
-# with the same arguments, environment and argv[0] (`exec -a`: a call by name keeps $0 = bash).
-# -p: the wrapper itself reads no BASH_ENV and imports no exported function (the bash it execs does, as without it).
-fx_script=""
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${FENVIX_TEST_STEPS_B64:-}" ] && [ -n "${RUNNER_TEMP:-}" ]; then
-  if [ "$#" -eq 2 ] && [ "$1" = -e ]; then fx_script="$2"
-  elif [ "$#" -eq 6 ] && [ "$1 $2 $3 $4 $5" = "--noprofile --norc -e -o pipefail" ]; then fx_script="$6"
-  elif [ "$#" -eq 5 ] && [ "$1 $2 $3 $4" = "--noprofile --norc -eo pipefail" ]; then fx_script="$5"
-  fi
+# onboarding (FENVIX_TEST_STEPS_B64), on an exact match, through fenvix-step; every other call runs /usr/bin/bash
+# exactly as the caller would have: same arguments, same environment, argv[0] /usr/bin/bash for the runner's step forms
+# (so $BASH is /usr/bin/bash) and the caller's name otherwise (a call by name keeps $0 = bash).
+# -p: the wrapper itself reads no BASH_ENV, imports no exported function and takes no SHELLOPTS/BASHOPTS. Under -p bash
+# passes its OWN SHELLOPTS/BASHOPTS on when they were exported; fx_bash then restores the caller's (review round 2).
+fx_dir() { dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")"; }
+
+# /usr/bin/bash with argv[0] $1 and the rest as its arguments, in the caller's environment.
+fx_bash() {
+  local a0="$1"; shift
+  if [[ "${SHELLOPTS@a}" != *x* && "${BASHOPTS@a}" != *x* ]]; then exec -a "$a0" /usr/bin/bash "$@"; fi
+  # The caller exported SHELLOPTS or BASHOPTS: their original values are in this process's initial environment.
+  local kv so="" bo="" hs=0 hb=0
+  while IFS= read -r -d '' kv; do
+    case "$kv" in SHELLOPTS=*) so="${kv#*=}" hs=1 ;; BASHOPTS=*) bo="${kv#*=}" hb=1 ;; esac
+  done </proc/$$/environ
+  exec /usr/bin/python3 -I "$(fx_dir)/fenvix-step" exec-bash "$a0" "$hs" "$so" "$hb" "$bo" "$@"
+}
+
+fx_form=""
+if [ "$#" -eq 2 ] && [ "$1" = -e ]; then fx_form="$2"
+elif [ "$#" -eq 6 ] && [ "$1 $2 $3 $4 $5" = "--noprofile --norc -e -o pipefail" ]; then fx_form="$6"
+elif [ "$#" -eq 5 ] && [ "$1 $2 $3 $4" = "--noprofile --norc -eo pipefail" ]; then fx_form="$5"
 fi
-if [ -z "$fx_script" ] || [[ "$fx_script" != "$RUNNER_TEMP"/* ]] || [ ! -f "$fx_script" ]; then
-  exec -a "${0##*/}" /usr/bin/bash "$@"
+if [ -n "$fx_form" ]; then fx_a0=/usr/bin/bash; else fx_a0="${0##*/}"; fi
+if [ -z "$fx_form" ] || [ "${GITHUB_ACTIONS:-}" != true ] || [ -z "${FENVIX_TEST_STEPS_B64:-}" ] || [ -z "${RUNNER_TEMP:-}" ] \
+  || [[ "$fx_form" != "$RUNNER_TEMP"/* ]] || [ ! -f "$fx_form" ]; then
+  fx_bash "$fx_a0" "$@"
 fi
 
-fx_step="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/fenvix-step"
+fx_step="$(fx_dir)/fenvix-step"
 fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=()
 # The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
-fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_script" 2>/dev/null)" && eval "$fx_decision"
+fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_form" 2>/dev/null)" && eval "$fx_decision"
 if [ "$fx_action" != engine ]; then
-  exec -a "${0##*/}" /usr/bin/bash "$@"
+  fx_bash "$fx_a0" "$@"
 fi
 
 echo "[fenvix] the test step runs through the fenvix engine: fenvix-run node --runner $fx_runner"
@@ -32,7 +48,7 @@ fx_code=$?
 # no failed test) runs the step once more as written; that run's exit is the job's.
 if [ "$fx_gate" = 1 ] && [ "$(/usr/bin/python3 -I "$fx_step" judge "$fx_code" 2>/dev/null || echo plain)" = plain ]; then
   echo "[fenvix] the engine's verdict was incomplete (exit $fx_code): the step runs again as written"
-  /usr/bin/bash "$@"
+  ( fx_bash "$fx_a0" "$@" )
   exit $?
 fi
 exit "$fx_code"
