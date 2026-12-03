@@ -2,14 +2,13 @@ BLOCKED
 
 # Block D build, the hookup: report
 
-**Status.** The tests and the build are finished, and every test passes. What is left needs access this session does
-not have: probes P1 to P5 and exam items a to d. The access is named below. Exam item (e), the reviewer's fixtures
-run as wrapper tests, is done.
+**Status.** The tests and the build are finished, and every test passes. P1, P2, P3 and exam item (b) are MEASURED on GitHub-hosted runners set up as fenvix machines. Two wrapper bugs they found are fixed, at 77e1ad9 and 7c6d0ed. What is left waits for a machine built from the image: probes P4 and P5, and exam items a (with Postgres), c and d.
+The access is named below. Exam item (e), the reviewer's fixtures run as wrapper tests, is done.
 
 **Order and inputs.** Work order: new-brain `main`,
 `gstack/projects/Mircoguidetti-new-brain/specs/20261203-hookup-build.md`. Plan:
 `main-eng-review-block-d-hookup-20261203.md`, sections 1, 3, 4, 5 and 9. Branch: `claude/hookup-build` from `main`
-1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), then this report. The engine,
+1542d56. Commits: `bfad71d` (tests, red), `83881db` (build), `6e7ed8f` (report), `77e1ad9` and `7c6d0ed` (fixes found by P1 and P2), then this update. The engine,
 `fenvix-engine-cli` `claude/release-1` 028dfbf, was only read.
 
 Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
@@ -21,7 +20,7 @@ Labels: MEASURED (command, on what), DECLARED (source), UNKNOWN.
 | github-app typecheck | `cd github-app && npm run typecheck` | clean. MEASURED |
 | github-app unit | `npm run test:unit` | 279 pass, 0 fail (237 before this block). MEASURED |
 | github-app integration (scratch Postgres 16, `scripts/prepare-test-db.sh`, now including 0022 twice) | `npm run test:integration` | 190 pass, 0 fail. MEASURED |
-| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 173 pass, 0 fail, 0 skipped. Without `FENVIX_ENGINE_CLI`: 172 pass, 1 skipped (the real-engine case). MEASURED |
+| infra (typecheck, CDK stacks, runner scripts, wrapper) | `cd infra/github-app && FENVIX_ENGINE_CLI=<engine checkout at 028dfbf> npm test` | 177 pass, 0 fail, 0 skipped at 7c6d0ed. Without `FENVIX_ENGINE_CLI`, 1 of them (the real-engine case) is skipped. MEASURED |
 | shellcheck on `install.sh`, `fenvix-bash`, `fenvix-job-completed` | `shellcheck -s bash ...` (shellcheck-py 0.x installed here; the infra test runs it when it is on PATH) | clean. MEASURED |
 
 The new tests come first in `bfad71d`. MEASURED red before the build: missing exports and no wrapper.
@@ -82,11 +81,25 @@ The new tests come first in `bfad71d`. MEASURED red before the build: missing ex
 
 ## Probes
 
+Probes P1–P3 and exam item (b) ran in the scratch repository `Mircoguidetti/fenvix-hookup-test` (public; workflows run by `workflow_dispatch` only), at its commit 985d425.
+
+**Method.** A self-hosted runner was not possible from this session. The agent proxy refuses the Actions service hosts (`broker.`, `pipelines.` and `results-receiver.actions.githubusercontent.com`, 403 "no rule or network setting allows this host"), and the session's GitHub proxy refuses the runner and secrets endpoints (`/actions/runners`, `/actions/secrets`, 403 "not permitted through this proxy"). No runner was registered, so none had to be removed.
+
+Instead, `probe-wrapped.yml` makes each GitHub-hosted job (Ubuntu 24.04.5, actions/runner **2.338.2**) a fenvix machine first, with `probe/machine.sh`:
+- detjs built from fenvix-engine-cli 028dfbf, and `fenvix-run` installed;
+- `fenvix-bash`, `fenvix-step` and `fenvix-job-completed` taken from fenvix-app `claude/hookup-build` at 7c6d0ed;
+- `$FENVIX_HOME/bin/bash` linked to the wrapper, and `$FENVIX_HOME/bin` put first on the job's PATH through `GITHUB_PATH`;
+- the recorded steps (from `testStepRecord` and `encodeTestSteps`) put in the job's environment.
+
+The job-completed hook then runs as a last step. `probe-inner.yml` runs the same jobs plain on GitHub-hosted for comparison.
+
+**What this does not cover.** Our machines put `$FENVIX_HOME/bin` first through the runner's `.env` PATH, not through `GITHUB_PATH`; that route (F3) is still UNKNOWN on a real fenvix machine. The argv forms are measured on runner 2.338.2; our image pins 2.329.0 (UNKNOWN there).
+
 | # | Result |
 |---|---|
-| P1 | **Not run: missing access.** This session administers no GitHub repository, so it cannot register a runner (`POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig` needs admin). Needed: a scratch private repository in the founder's account that this session may administer (plan section 10). Indirect evidence for F2 (the runner finds `bash` on PATH): DECLARED by the plan's source reading. The decided fallback (a job hook writing the wrapper into the first `GITHUB_PATH` entry) was not built. |
-| P2 | **Not run: same access.** The `shell: sh` side is covered without the runner: onboarding records the step with "the step's shell is sh" and the job-completed hook publishes it as not used. MEASURED in the unit and hook tests. Whether `shell: bash` reaches the wrapper on a real runner: UNKNOWN until P1. |
-| P3 | **Not run on a runner: same access.** The wrapper side is MEASURED with stub `node` 20, 23 and 27: plain run, `engine not used: node 20 (the engine runs on node22, node24, node26)`, and likewise for 23 and 27. The matcher reads `node22, node24, node26` from the real `fenvix-run:796`. MEASURED: `audited_nodes()` run on the engine checkout at 028dfbf. "Result equals GitHub-hosted": UNKNOWN. |
+| P1 | **MEASURED, positive** (runs 47120365649, 47121275539, 47122267649 of `probe-wrapped`). After `actions/setup-node@v4` (node 20, 22 or 23) adds its toolcache `bin` through `GITHUB_PATH` (F4: it holds no `bash`), every bash step's `shell:` line names `/home/runner/fx/bin/bash`, the wrapper. **Finding, fixed:** the runner's argv is `bash -e <file>` when the step has no `shell:`, and `bash --noprofile --norc -e -o pipefail <file>` with `shell: bash`. It is not the plan's `--noprofile --norc -eo pipefail` (D-9). The first run therefore never started the engine: every step ran plain and the hook said "no step ran the recorded test command". Commit 77e1ad9 accepts these two forms, plus the documented `-eo` spelling, with a wrapper test for each. After the fix, in the `vitest-node22` job (side-by-side record): `[fenvix] the test step runs through the fenvix engine`, then `tests 2, ... failed 0, not proven 0; exit 0`. The hook queued the summary (`exit 0, tests 2, test_runner vitest`). The plain twin shows `Tests 2 passed (2)`. |
+| P2 | **MEASURED.** `shell: bash` (move-path record, switch off): `shell: /home/runner/fx/bin/bash --noprofile --norc -e -o pipefail {0}`; the step ran as written (`Tests 2 passed`); the hook queued `engine not used: parallel not switched on`. `shell: sh`: `shell: /usr/bin/sh -e {0}`, the wrapper is not called; `Tests 2 passed`; queued `engine not used: the step's shell is sh: only bash steps reach the engine (shell sh)`. **Finding, fixed in 7c6d0ed:** before the fix the job's other bash steps (`npm ci`) wrote the weak "no step ran the recorded test command", which hid the sh reason. A recorded step that runs as written now keeps its own reason; a wrapper test covers it. |
+| P3 | **MEASURED.** node 20 (`npx vitest run`) and node 23 (`node --test nt/sum.test.js`): the steps ran as written, and the hook queued `engine not used: node 20 (the engine runs on node22, node24, node26)` and the same for node 23. Results equal GitHub-hosted: `Tests 2 passed (2)` and `pass 2 / fail 0` on both sides. The matcher reads the audited list from the real `fenvix-run:796`. |
 | P4 | **Not run: missing access.** Needed: an EC2 machine (or a full VM) built from this branch's image, which also means AWS access to run the Image Builder pipeline. What was tried in this cloud container (Ubuntu 24.04, not a probe):<br>- install.sh's Docker steps: key fingerprint check OK, packages installed. MEASURED.<br>- `dockerd-rootless.sh` as `fenvix`, first try: failed for lack of `ip`. Found here; **`iproute2` added to install.sh**.<br>- Second try: `open: Permission denied` on the tap device, because `/dev/net/tun` is `crw------- root` in this container. MEASURED, `ls -l /dev/net/tun`. This is why the plan puts P4 on a real machine.<br>Postgres from `services:`, `localhost:5432` and the `169.254.169.254` block: UNKNOWN. |
 | P5 | **Not run: same access as P4.** UNKNOWN. The database session still needs to be told that the socket is rootless (`DOCKER_HOST=unix:///run/fenvix-docker/docker.sock`, user `fenvix`) — coordinator, D-5. |
 | P6 | **Done.** MEASURED in `hookup-wrapper.test.ts`, P6 block. The fixtures are copied to `infra/github-app/test/fixtures/block-d-probes/`.<br>- **fx1, node 27:** the engine is not started; `node --test` runs as written (`# tests 0`, exit 0); `engine not used: node 27 ...`.<br>- **fx1, argv-detjs `--no-such-flag`:** on a gating run the engine's exit 1 with `failed: []` (fx1's own summary.json) runs the plain command.<br>- **fx1 with the real `fenvix-run` (028dfbf) and the reviewer's `stub-detjs` (STUB_RUNTIME=node27):** the engine prints NOT PROVEN and exits 1 with no failed test; the wrapper runs the step again as written (exit 0); not-used reads "incomplete (exit 1, no failed test)".<br>- **fx2, `npm test` with `.npmrc` `node-options`, move and side by side:** runs as written with real npm; `# pass 2`, `# fail 0` (fx2/o1.txt, not o2.txt); `engine not used: npm test runs through npm ...`. |
@@ -95,20 +108,20 @@ The new tests come first in `bfad71d`. MEASURED red before the build: missing ex
 
 | Item | Result |
 |---|---|
-| (a) scratch repository with a Vitest job and a node:test + Postgres job, both paths, on a machine from the image | Not run: needs the repository (P1) and the machine (P4). |
-| (b) an unrecognized step runs as written and the summary says `engine not used: <reason>` | Not run end to end (same access). Every part is MEASURED in tests: wrapper, hook, poster, App endpoint, check run. |
+| (a) scratch repository with a Vitest job and a node:test + Postgres job, both paths, on a machine from the image | Partly: Vitest and node:test (green and red) MEASURED per test against GitHub-hosted on wrapped GitHub-hosted runners, side by side and the move path with the switch off. The move path with the switch on, and the Postgres `services:` job: wait for the machine (P4). |
+| (b) an unrecognized step runs as written and the summary says `engine not used: <reason>` | **MEASURED on a GitHub-hosted runner set up as a fenvix machine** (`npm-test-pretest` job: `npm test` with a `pretest` script). `pretest ran`, then `Tests 2 passed (2)`, as on the plain twin. The hook queued `engine not used: npm test runs through npm, which adds npm's own settings (.npmrc node-options, npm_* variables) the engine would drop`. From the poster on, the path to the check run is MEASURED in the App tests, not on GitHub: the scratch repository has no fenvix App installation. **Red stays red (part of item a):** in `nodetest-red-node22` (one failing test, node 22, side by side) the engine ran, re-ran the failure alone, and exited 1 with `failed: ["ntred/red.test.js::fails on purpose ..."]`. The plain twin also fails that one test (`# pass 1 # fail 1`). Both jobs are red. |
 | (c) a service container cannot reach `169.254.169.254` | Not run: needs the machine (P4). |
-| (d) the first team's app connected | Not run: needs the machine and the first team's app reachable by the fenvix GitHub App. |
+| (d) one of the 20 market suites with Postgres (founder decision, replacing the first team's app) | Not run: waits for the machine. |
 | (e) the reviewer's fixtures pass as wrapper tests | **Done.** MEASURED (P6 above). |
 
-**Missing access, exactly:**
+**Missing access, exactly** (founder decisions relayed by the coordinator: AWS is active but not to be used now; exam item d will use one of the 20 market suites with Postgres, later):
 
-1. A GitHub repository this session may administer: a private scratch repository in the founder's account, attached
-   to the session with push. Needed for P1, P2, P3 and exam items a and b.
-2. A machine built from this branch's image (EC2 through the Image Builder pipeline, so AWS credentials for the
-   fleet stack, or a full Ubuntu 24.04 VM where `install.sh` can run as root). Needed for P4, P5 and exam items a, c
-   and d.
-3. The first team's app reachable by the fenvix GitHub App. Needed for exam item d.
+1. A machine built from this branch's image (EC2 through the Image Builder pipeline, which waits for AWS, or a full
+   Ubuntu 24.04 VM where `install.sh` can run as root). Needed for P4, P5, exam item a with Postgres, item c and item
+   d. It would also measure the runner `.env` PATH route (F3) and runner 2.329.0's argv forms.
+2. For a self-hosted runner from a cloud session: the Actions service hosts in this environment's network allowlist,
+   and `/actions/runners` and `/actions/secrets` allowed by the session's GitHub proxy. These were not requested: an
+   environment change asks the founder for approval (founder rule 4). The probes above ran without them.
 
 ## Cases the plan does not settle, and differences from the plan
 
@@ -161,7 +174,18 @@ Each of these runs as the customer wrote it, or is the smallest addition the bui
       `["test/"]`. **Side by side is now built**, with `services: postgres` copied into our job.
     - `nodetest-pg-steps-ci.yml`: **refused on both paths**, "steps that use sudo are not supported yet".
 
+15. **The runner's argv forms** (P1): MEASURED on GitHub-hosted runner 2.338.2, they differ from D-9. The wrapper
+    now accepts `bash -e <file>`, `bash --noprofile --norc -e -o pipefail <file>` and the documented `-eo pipefail`
+    spelling. Any other call is still `exec /usr/bin/bash "$@"`, and the argv/environment identity test still holds.
+16. **The scratch repository is public.** Its commits are authored "Mirco Guidetti" with the GitHub noreply address,
+    not the personal email: the first push with the personal email (and with copies of the wrapper files) was blocked
+    as a possible leak. The probe fetches the wrapper files from fenvix-app (public) at a pinned commit instead of
+    copying them.
+
 ## Reproduce
+
+Probe logs (run 47122267649 of probe-wrapped and 47122273197 of probe-inner, fenvix-hookup-test 985d425): `docs/hookup-build/probe-logs/`.
+
 
 ```
 cd github-app && npm ci && npm run typecheck && npm run test:unit

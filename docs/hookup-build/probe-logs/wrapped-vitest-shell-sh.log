@@ -1,0 +1,205 @@
+﻿2026-12-03T14:03:04.6798757Z Current runner version: '2.338.2'
+2026-12-03T14:03:04.6834627Z ##[group]Runner Image Provisioner
+2026-12-03T14:03:04.6836113Z Hosted Compute Agent
+2026-12-03T14:03:04.6837180Z Version: 20261111.635
+2026-12-03T14:03:04.6838512Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T14:03:04.6840094Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T14:03:04.6841439Z Worker ID: {cf13d6f2-e4c0-4d2f-bcc9-c999d43baecc}
+2026-12-03T14:03:04.6842659Z Region: northcentralus
+2026-12-03T14:03:04.6843737Z Cloud: Azure
+2026-12-03T14:03:04.6844723Z ##[endgroup]
+2026-12-03T14:03:04.6847609Z ##[group]Operating System
+2026-12-03T14:03:04.6848808Z Ubuntu
+2026-12-03T14:03:04.6849680Z 24.04.5
+2026-12-03T14:03:04.6850715Z LTS
+2026-12-03T14:03:04.6851611Z ##[endgroup]
+2026-12-03T14:03:04.6852705Z ##[group]Runner Image
+2026-12-03T14:03:04.6853867Z Image: ubuntu-24.04
+2026-12-03T14:03:04.6854930Z Version: 20261122.23.1
+2026-12-03T14:03:04.6857284Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T14:03:04.6860370Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-03T14:03:04.6862132Z ##[endgroup]
+2026-12-03T14:03:04.6864371Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T14:03:04.6867314Z Contents: read
+2026-12-03T14:03:04.6868755Z Metadata: read
+2026-12-03T14:03:04.6869880Z Packages: read
+2026-12-03T14:03:04.6870939Z ##[endgroup]
+2026-12-03T14:03:04.6874055Z Secret source: Actions
+2026-12-03T14:03:04.6875782Z Cache mode: write
+2026-12-03T14:03:04.6878480Z Prepare workflow directory
+2026-12-03T14:03:04.7235965Z Prepare all required actions
+2026-12-03T14:03:04.7287532Z Getting action download info
+2026-12-03T14:03:05.0991881Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T14:03:05.2344491Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-03T14:03:05.4445153Z Complete job name: vitest-shell-sh
+2026-12-03T14:03:05.5422078Z ##[group]Run actions/checkout@v4
+2026-12-03T14:03:05.5423147Z with:
+2026-12-03T14:03:05.5423721Z   repository: Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:05.5428110Z   token: ***
+2026-12-03T14:03:05.5428619Z   ssh-strict: true
+2026-12-03T14:03:05.5429124Z   ssh-user: git
+2026-12-03T14:03:05.5429629Z   persist-credentials: true
+2026-12-03T14:03:05.5430175Z   clean: true
+2026-12-03T14:03:05.5430676Z   sparse-checkout-cone-mode: true
+2026-12-03T14:03:05.5431262Z   fetch-depth: 1
+2026-12-03T14:03:05.5431751Z   fetch-tags: false
+2026-12-03T14:03:05.5432248Z   show-progress: true
+2026-12-03T14:03:05.5432756Z   lfs: false
+2026-12-03T14:03:05.5433216Z   submodules: false
+2026-12-03T14:03:05.5433721Z   set-safe-directory: true
+2026-12-03T14:03:05.5434313Z   allow-unsafe-pr-checkout: false
+2026-12-03T14:03:05.5435460Z ##[endgroup]
+2026-12-03T14:03:05.8670895Z Syncing repository: Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:05.8674489Z ##[group]Getting Git version info
+2026-12-03T14:03:05.8675837Z Working directory is '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-03T14:03:05.8677959Z [command]/usr/bin/git version
+2026-12-03T14:03:05.8771001Z git version 2.56.1
+2026-12-03T14:03:05.8805358Z ##[endgroup]
+2026-12-03T14:03:05.8826959Z Temporarily overriding HOME='/home/runner/work/_temp/05c5eb43-77af-4253-90a5-d0c2c10d3f08' before making global git config changes
+2026-12-03T14:03:05.8830371Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T14:03:05.8836608Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:03:05.8902879Z Deleting the contents of '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-03T14:03:05.8908511Z ##[group]Initializing the repository
+2026-12-03T14:03:05.8913676Z [command]/usr/bin/git init /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:03:05.9089193Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T14:03:05.9092392Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T14:03:05.9094279Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T14:03:05.9095770Z hint: call:
+2026-12-03T14:03:05.9096530Z hint:
+2026-12-03T14:03:05.9097696Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T14:03:05.9098903Z hint:
+2026-12-03T14:03:05.9100014Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T14:03:05.9101922Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T14:03:05.9103394Z hint:
+2026-12-03T14:03:05.9104174Z hint: 	git branch -m <name>
+2026-12-03T14:03:05.9105091Z hint:
+2026-12-03T14:03:05.9106294Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T14:03:05.9108882Z Initialized empty Git repository in /home/runner/work/fenvix-hookup-test/fenvix-hookup-test/.git/
+2026-12-03T14:03:05.9128999Z [command]/usr/bin/git remote add origin https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:05.9180196Z ##[endgroup]
+2026-12-03T14:03:05.9181601Z ##[group]Disabling automatic garbage collection
+2026-12-03T14:03:05.9186125Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T14:03:05.9228655Z ##[endgroup]
+2026-12-03T14:03:05.9229947Z ##[group]Setting up auth
+2026-12-03T14:03:05.9237712Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T14:03:05.9284742Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T14:03:05.9738584Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T14:03:05.9788448Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T14:03:06.0042404Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T14:03:06.0092599Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T14:03:06.0343898Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T14:03:06.0396672Z ##[endgroup]
+2026-12-03T14:03:06.0398598Z ##[group]Fetching the repository
+2026-12-03T14:03:06.0411493Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +985d42595d048ba2d19f9fec851222ceb8a4beb1:refs/remotes/origin/main
+2026-12-03T14:03:06.3950229Z From https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:06.3953349Z  * [new ref]         985d42595d048ba2d19f9fec851222ceb8a4beb1 -> origin/main
+2026-12-03T14:03:06.3960374Z ##[endgroup]
+2026-12-03T14:03:06.3962414Z ##[group]Determining the checkout info
+2026-12-03T14:03:06.3964805Z ##[endgroup]
+2026-12-03T14:03:06.3966608Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T14:03:06.4043221Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T14:03:06.4086979Z ##[group]Checking out the ref
+2026-12-03T14:03:06.4092205Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-03T14:03:06.4180579Z Switched to a new branch 'main'
+2026-12-03T14:03:06.4186927Z branch 'main' set up to track 'origin/main'.
+2026-12-03T14:03:06.4195236Z ##[endgroup]
+2026-12-03T14:03:06.4250343Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T14:03:06.4286853Z 985d42595d048ba2d19f9fec851222ceb8a4beb1
+2026-12-03T14:03:06.4574584Z ##[group]Run bash probe/machine.sh
+2026-12-03T14:03:06.4575990Z [36;1mbash probe/machine.sh[0m
+2026-12-03T14:03:06.4624445Z shell: /usr/bin/bash -e {0}
+2026-12-03T14:03:06.4625666Z ##[endgroup]
+2026-12-03T14:04:46.6704789Z detjs fenvix 0.1.0; wrapper: /home/runner/fx/bin/bash -> /home/runner/opt-fenvix/bin/fenvix-bash
+2026-12-03T14:04:46.6924325Z ##[group]Run actions/setup-node@v4
+2026-12-03T14:04:46.6924678Z with:
+2026-12-03T14:04:46.6924887Z   node-version: 22
+2026-12-03T14:04:46.6925115Z   always-auth: false
+2026-12-03T14:04:46.6925343Z   check-latest: false
+2026-12-03T14:04:46.6928198Z   token: ***
+2026-12-03T14:04:46.6928435Z env:
+2026-12-03T14:04:46.6928644Z   FENVIX_HOME: /home/runner/fx
+2026-12-03T14:04:46.6928924Z   FENVIX_CACHE_ROOT: /home/runner/fx/cache
+2026-12-03T14:04:46.6929223Z   FENVIX_SPOOL: /home/runner/spool
+2026-12-03T14:04:46.6984192Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjIiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjAiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LW5vZGUyMyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtd3JhcHBlZC55bWwiLCJqb2IiOiJ2aXRlc3Qtc2hlbGwtYmFzaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6InZpdGVzdCIsImFyZ3MiOlsicnVuIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoibW92ZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1zaGVsbC1zaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6bnVsbCwiYXJncyI6bnVsbCwicmVhc29uIjoidGhlIHN0ZXAncyBzaGVsbCBpcyBzaDogb25seSBiYXNoIHN0ZXBzIHJlYWNoIHRoZSBlbmdpbmUgKHNoZWxsIHNoKSIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5wbS10ZXN0LXByZXRlc3QiLCJjb21tYW5kIjoibnBtIHRlc3QiLCJydW5uZXIiOm51bGwsImFyZ3MiOm51bGwsInJlYXNvbiI6Im5wbSB0ZXN0IHJ1bnMgdGhyb3VnaCBucG0sIHdoaWNoIGFkZHMgbnBtJ3Mgb3duIHNldHRpbmdzICgubnBtcmMgbm9kZS1vcHRpb25zLCBucG1fKiB2YXJpYWJsZXMpIHRoZSBlbmdpbmUgd291bGQgZHJvcCIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LXJlZC1ub2RlMjIiLCJjb21tYW5kIjoibm9kZSAtLXRlc3QgbnRyZWQvcmVkLnRlc3QuanMiLCJydW5uZXIiOiJub2RlLXRlc3QiLCJhcmdzIjpbIm50cmVkL3JlZC50ZXN0LmpzIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoic2lkZS1ieS1zaWRlIiwicmVwb3NpdG9yeSI6Ik1pcmNvZ3VpZGV0dGkvZmVudml4LWhvb2t1cC10ZXN0Iiwic3dpdGNoX29uIjpmYWxzZX1d
+2026-12-03T14:04:46.7039221Z ##[endgroup]
+2026-12-03T14:04:46.8643909Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-03T14:04:46.8648597Z (node:3603) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T14:04:46.8649435Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T14:04:46.8651823Z ##[group]Environment details
+2026-12-03T14:04:47.3341296Z node: v22.23.5
+2026-12-03T14:04:47.3341896Z npm: 10.9.9
+2026-12-03T14:04:47.3342243Z yarn: 1.22.22
+2026-12-03T14:04:47.3343019Z ##[endgroup]
+2026-12-03T14:04:47.3493739Z ##[group]Run npm ci
+2026-12-03T14:04:47.3494038Z [36;1mnpm ci[0m
+2026-12-03T14:04:47.3502446Z shell: /home/runner/fx/bin/bash -e {0}
+2026-12-03T14:04:47.3502753Z env:
+2026-12-03T14:04:47.3502968Z   FENVIX_HOME: /home/runner/fx
+2026-12-03T14:04:47.3503580Z   FENVIX_CACHE_ROOT: /home/runner/fx/cache
+2026-12-03T14:04:47.3503886Z   FENVIX_SPOOL: /home/runner/spool
+2026-12-03T14:04:47.3559363Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjIiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjAiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LW5vZGUyMyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtd3JhcHBlZC55bWwiLCJqb2IiOiJ2aXRlc3Qtc2hlbGwtYmFzaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6InZpdGVzdCIsImFyZ3MiOlsicnVuIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoibW92ZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1zaGVsbC1zaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6bnVsbCwiYXJncyI6bnVsbCwicmVhc29uIjoidGhlIHN0ZXAncyBzaGVsbCBpcyBzaDogb25seSBiYXNoIHN0ZXBzIHJlYWNoIHRoZSBlbmdpbmUgKHNoZWxsIHNoKSIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5wbS10ZXN0LXByZXRlc3QiLCJjb21tYW5kIjoibnBtIHRlc3QiLCJydW5uZXIiOm51bGwsImFyZ3MiOm51bGwsInJlYXNvbiI6Im5wbSB0ZXN0IHJ1bnMgdGhyb3VnaCBucG0sIHdoaWNoIGFkZHMgbnBtJ3Mgb3duIHNldHRpbmdzICgubnBtcmMgbm9kZS1vcHRpb25zLCBucG1fKiB2YXJpYWJsZXMpIHRoZSBlbmdpbmUgd291bGQgZHJvcCIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LXJlZC1ub2RlMjIiLCJjb21tYW5kIjoibm9kZSAtLXRlc3QgbnRyZWQvcmVkLnRlc3QuanMiLCJydW5uZXIiOiJub2RlLXRlc3QiLCJhcmdzIjpbIm50cmVkL3JlZC50ZXN0LmpzIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoic2lkZS1ieS1zaWRlIiwicmVwb3NpdG9yeSI6Ik1pcmNvZ3VpZGV0dGkvZmVudml4LWhvb2t1cC10ZXN0Iiwic3dpdGNoX29uIjpmYWxzZX1d
+2026-12-03T14:04:47.3614928Z ##[endgroup]
+2026-12-03T14:04:49.1698732Z 
+2026-12-03T14:04:49.1705282Z added 53 packages, and audited 54 packages in 2s
+2026-12-03T14:04:49.1705915Z 
+2026-12-03T14:04:49.1706638Z 16 packages are looking for funding
+2026-12-03T14:04:49.1707300Z   run `npm fund` for details
+2026-12-03T14:04:49.1776612Z 
+2026-12-03T14:04:49.1777849Z 3 vulnerabilities (1 moderate, 2 critical)
+2026-12-03T14:04:49.1778324Z 
+2026-12-03T14:04:49.1778633Z To address all issues, run:
+2026-12-03T14:04:49.1779168Z   npm audit fix --force
+2026-12-03T14:04:49.1779513Z 
+2026-12-03T14:04:49.1779760Z Run `npm audit` for details.
+2026-12-03T14:04:49.2293113Z ##[group]Run npx vitest run
+2026-12-03T14:04:49.2293807Z [36;1mnpx vitest run[0m
+2026-12-03T14:04:49.2325870Z shell: /usr/bin/sh -e {0}
+2026-12-03T14:04:49.2326141Z env:
+2026-12-03T14:04:49.2326349Z   FENVIX_HOME: /home/runner/fx
+2026-12-03T14:04:49.2326628Z   FENVIX_CACHE_ROOT: /home/runner/fx/cache
+2026-12-03T14:04:49.2326928Z   FENVIX_SPOOL: /home/runner/spool
+2026-12-03T14:04:49.2382201Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjIiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjAiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LW5vZGUyMyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtd3JhcHBlZC55bWwiLCJqb2IiOiJ2aXRlc3Qtc2hlbGwtYmFzaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6InZpdGVzdCIsImFyZ3MiOlsicnVuIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoibW92ZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1zaGVsbC1zaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6bnVsbCwiYXJncyI6bnVsbCwicmVhc29uIjoidGhlIHN0ZXAncyBzaGVsbCBpcyBzaDogb25seSBiYXNoIHN0ZXBzIHJlYWNoIHRoZSBlbmdpbmUgKHNoZWxsIHNoKSIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5wbS10ZXN0LXByZXRlc3QiLCJjb21tYW5kIjoibnBtIHRlc3QiLCJydW5uZXIiOm51bGwsImFyZ3MiOm51bGwsInJlYXNvbiI6Im5wbSB0ZXN0IHJ1bnMgdGhyb3VnaCBucG0sIHdoaWNoIGFkZHMgbnBtJ3Mgb3duIHNldHRpbmdzICgubnBtcmMgbm9kZS1vcHRpb25zLCBucG1fKiB2YXJpYWJsZXMpIHRoZSBlbmdpbmUgd291bGQgZHJvcCIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LXJlZC1ub2RlMjIiLCJjb21tYW5kIjoibm9kZSAtLXRlc3QgbnRyZWQvcmVkLnRlc3QuanMiLCJydW5uZXIiOiJub2RlLXRlc3QiLCJhcmdzIjpbIm50cmVkL3JlZC50ZXN0LmpzIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoic2lkZS1ieS1zaWRlIiwicmVwb3NpdG9yeSI6Ik1pcmNvZ3VpZGV0dGkvZmVudml4LWhvb2t1cC10ZXN0Iiwic3dpdGNoX29uIjpmYWxzZX1d
+2026-12-03T14:04:49.2437949Z ##[endgroup]
+2026-12-03T14:04:49.8696210Z 
+2026-12-03T14:04:49.8699376Z [1m[46m RUN [49m[22m [36mv3.2.4 [39m[90m/home/runner/work/fenvix-hookup-test/fenvix-hookup-test[39m
+2026-12-03T14:04:49.8700543Z 
+2026-12-03T14:04:50.1984835Z  [32m✓[39m vt/sum.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+2026-12-03T14:04:50.2158351Z 
+2026-12-03T14:04:50.2163895Z [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+2026-12-03T14:04:50.2165113Z [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+2026-12-03T14:04:50.2166189Z [2m   Start at [22m 14:04:49
+2026-12-03T14:04:50.2167967Z [2m   Duration [22m 345ms[2m (transform 31ms, setup 0ms, collect 13ms, tests 4ms, environment 0ms, prepare 90ms)[22m
+2026-12-03T14:04:50.2169096Z 
+2026-12-03T14:04:50.3706562Z ##[group]Run "$HOME/opt-fenvix/bin/fenvix-job-completed"
+2026-12-03T14:04:50.3707071Z [36;1m"$HOME/opt-fenvix/bin/fenvix-job-completed"[0m
+2026-12-03T14:04:50.3708531Z [36;1mfor f in "$HOME"/spool/*.json; do [ -f "$f" ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); s=d.pop("summary",None); print(json.dumps(d)); print("summary:", s and json.dumps({k:s.get(k) for k in ("exit","tests","ran","failed","not_proven","provable_absent","test_runner","engine_version")}))' "$f"; done; true[0m
+2026-12-03T14:04:50.3711253Z shell: /home/runner/fx/bin/bash -e {0}
+2026-12-03T14:04:50.3711539Z env:
+2026-12-03T14:04:50.3711747Z   FENVIX_HOME: /home/runner/fx
+2026-12-03T14:04:50.3712033Z   FENVIX_CACHE_ROOT: /home/runner/fx/cache
+2026-12-03T14:04:50.3712325Z   FENVIX_SPOOL: /home/runner/spool
+2026-12-03T14:04:50.3768990Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjIiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1ub2RlMjAiLCJjb21tYW5kIjoibnB4IHZpdGVzdCBydW4iLCJydW5uZXIiOiJ2aXRlc3QiLCJhcmdzIjpbInJ1biJdLCJyZWFzb24iOm51bGwsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LW5vZGUyMyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtd3JhcHBlZC55bWwiLCJqb2IiOiJ2aXRlc3Qtc2hlbGwtYmFzaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6InZpdGVzdCIsImFyZ3MiOlsicnVuIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoibW92ZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6InZpdGVzdC1zaGVsbC1zaCIsImNvbW1hbmQiOiJucHggdml0ZXN0IHJ1biIsInJ1bm5lciI6bnVsbCwiYXJncyI6bnVsbCwicmVhc29uIjoidGhlIHN0ZXAncyBzaGVsbCBpcyBzaDogb25seSBiYXNoIHN0ZXBzIHJlYWNoIHRoZSBlbmdpbmUgKHNoZWxsIHNoKSIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5wbS10ZXN0LXByZXRlc3QiLCJjb21tYW5kIjoibnBtIHRlc3QiLCJydW5uZXIiOm51bGwsImFyZ3MiOm51bGwsInJlYXNvbiI6Im5wbSB0ZXN0IHJ1bnMgdGhyb3VnaCBucG0sIHdoaWNoIGFkZHMgbnBtJ3Mgb3duIHNldHRpbmdzICgubnBtcmMgbm9kZS1vcHRpb25zLCBucG1fKiB2YXJpYWJsZXMpIHRoZSBlbmdpbmUgd291bGQgZHJvcCIsIndkIjoiIiwicGF0aCI6InNpZGUtYnktc2lkZSIsInJlcG9zaXRvcnkiOiJNaXJjb2d1aWRldHRpL2ZlbnZpeC1ob29rdXAtdGVzdCIsInN3aXRjaF9vbiI6ZmFsc2V9LHsid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS13cmFwcGVkLnltbCIsImpvYiI6Im5vZGV0ZXN0LXJlZC1ub2RlMjIiLCJjb21tYW5kIjoibm9kZSAtLXRlc3QgbnRyZWQvcmVkLnRlc3QuanMiLCJydW5uZXIiOiJub2RlLXRlc3QiLCJhcmdzIjpbIm50cmVkL3JlZC50ZXN0LmpzIl0sInJlYXNvbiI6bnVsbCwid2QiOiIiLCJwYXRoIjoic2lkZS1ieS1zaWRlIiwicmVwb3NpdG9yeSI6Ik1pcmNvZ3VpZGV0dGkvZmVudml4LWhvb2t1cC10ZXN0Iiwic3dpdGNoX29uIjpmYWxzZX1d
+2026-12-03T14:04:50.3824512Z ##[endgroup]
+2026-12-03T14:04:50.4504904Z fenvix: engine not used: the step's shell is sh: only bash steps reach the engine (shell sh)
+2026-12-03T14:04:50.4506057Z fenvix: engine not used queued for run 47122267649 attempt 1
+2026-12-03T14:04:50.4750940Z {"repositoryId": 1482104245, "runId": 47122267649, "runAttempt": 1, "engineNotUsed": "engine not used: the step's shell is sh: only bash steps reach the engine (shell sh)", "switchOff": false}
+2026-12-03T14:04:50.4752418Z summary: None
+2026-12-03T14:04:50.4891335Z Post job cleanup.
+2026-12-03T14:04:50.6299650Z (node:3802) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T14:04:50.6301399Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T14:04:50.6509122Z Post job cleanup.
+2026-12-03T14:04:50.7614445Z [command]/usr/bin/git version
+2026-12-03T14:04:50.7669592Z git version 2.56.1
+2026-12-03T14:04:50.7714204Z Temporarily overriding HOME='/home/runner/work/_temp/d44879f1-03f7-47df-be10-8b8e73b09792' before making global git config changes
+2026-12-03T14:04:50.7715900Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T14:04:50.7721788Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:04:50.7775609Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T14:04:50.7825311Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T14:04:50.8152291Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T14:04:50.8190318Z http.https://github.com/.extraheader
+2026-12-03T14:04:50.8214228Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T14:04:50.8262935Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T14:04:50.8562659Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T14:04:50.8625167Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T14:04:50.9069397Z Cleaning up orphan processes
+2026-12-03T14:04:50.9474384Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

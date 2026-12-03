@@ -1,0 +1,180 @@
+﻿2026-12-03T14:03:07.3712582Z Current runner version: '2.338.2'
+2026-12-03T14:03:07.3728676Z ##[group]Runner Image Provisioner
+2026-12-03T14:03:07.3729310Z Hosted Compute Agent
+2026-12-03T14:03:07.3729783Z Version: 20261111.635
+2026-12-03T14:03:07.3730229Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T14:03:07.3730751Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T14:03:07.3731572Z Worker ID: {6b8fbb2d-b606-4cf3-806e-250e0ff11513}
+2026-12-03T14:03:07.3732107Z Region: us-west-2
+2026-12-03T14:03:07.3732519Z Cloud: AWS
+2026-12-03T14:03:07.3732891Z ##[endgroup]
+2026-12-03T14:03:07.3733831Z ##[group]Operating System
+2026-12-03T14:03:07.3734289Z Ubuntu
+2026-12-03T14:03:07.3734649Z 24.04.5
+2026-12-03T14:03:07.3735012Z LTS
+2026-12-03T14:03:07.3735387Z ##[endgroup]
+2026-12-03T14:03:07.3735836Z ##[group]Runner Image
+2026-12-03T14:03:07.3736283Z Image: ubuntu-24.04
+2026-12-03T14:03:07.3736678Z Version: 20261129.29.1
+2026-12-03T14:03:07.3737537Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T14:03:07.3738626Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-03T14:03:07.3739327Z ##[endgroup]
+2026-12-03T14:03:07.3740154Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T14:03:07.3741857Z Contents: read
+2026-12-03T14:03:07.3742288Z Metadata: read
+2026-12-03T14:03:07.3742692Z Packages: read
+2026-12-03T14:03:07.3743092Z ##[endgroup]
+2026-12-03T14:03:07.3744504Z Secret source: Actions
+2026-12-03T14:03:07.3745183Z Cache mode: write
+2026-12-03T14:03:07.3745655Z Prepare workflow directory
+2026-12-03T14:03:07.3966796Z Prepare all required actions
+2026-12-03T14:03:07.4002760Z Getting action download info
+2026-12-03T14:03:07.8392450Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T14:03:09.4737450Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-03T14:03:09.8493228Z Complete job name: npm-test-pretest
+2026-12-03T14:03:09.9049747Z ##[group]Run actions/checkout@v4
+2026-12-03T14:03:09.9050412Z with:
+2026-12-03T14:03:09.9050745Z   repository: Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:09.9053221Z   token: ***
+2026-12-03T14:03:09.9053475Z   ssh-strict: true
+2026-12-03T14:03:09.9053769Z   ssh-user: git
+2026-12-03T14:03:09.9054033Z   persist-credentials: true
+2026-12-03T14:03:09.9054306Z   clean: true
+2026-12-03T14:03:09.9054585Z   sparse-checkout-cone-mode: true
+2026-12-03T14:03:09.9054892Z   fetch-depth: 1
+2026-12-03T14:03:09.9055155Z   fetch-tags: false
+2026-12-03T14:03:09.9055434Z   show-progress: true
+2026-12-03T14:03:09.9055700Z   lfs: false
+2026-12-03T14:03:09.9055974Z   submodules: false
+2026-12-03T14:03:09.9056241Z   set-safe-directory: true
+2026-12-03T14:03:09.9056548Z   allow-unsafe-pr-checkout: false
+2026-12-03T14:03:09.9056984Z ##[endgroup]
+2026-12-03T14:03:14.7425214Z Syncing repository: Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:14.7426478Z ##[group]Getting Git version info
+2026-12-03T14:03:14.7427037Z Working directory is '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-03T14:03:14.7428022Z [command]/usr/bin/git version
+2026-12-03T14:03:15.0406390Z git version 2.56.1
+2026-12-03T14:03:15.0419414Z ##[endgroup]
+2026-12-03T14:03:15.0430085Z Temporarily overriding HOME='/home/runner/work/_temp/805acd49-5c19-43c3-ade7-6989111cd63e' before making global git config changes
+2026-12-03T14:03:15.0434047Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T14:03:15.0434907Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:03:15.0818009Z Deleting the contents of '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-03T14:03:15.0820308Z ##[group]Initializing the repository
+2026-12-03T14:03:15.0824633Z [command]/usr/bin/git init /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:03:15.2520466Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T14:03:15.2521747Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T14:03:15.2522354Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T14:03:15.2522863Z hint: call:
+2026-12-03T14:03:15.2523177Z hint:
+2026-12-03T14:03:15.2523546Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T14:03:15.2524047Z hint:
+2026-12-03T14:03:15.2524465Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T14:03:15.2525019Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T14:03:15.2525528Z hint:
+2026-12-03T14:03:15.2525846Z hint: 	git branch -m <name>
+2026-12-03T14:03:15.2526141Z hint:
+2026-12-03T14:03:15.2526593Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T14:03:15.2548051Z Initialized empty Git repository in /home/runner/work/fenvix-hookup-test/fenvix-hookup-test/.git/
+2026-12-03T14:03:15.2554837Z [command]/usr/bin/git remote add origin https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:15.2613663Z ##[endgroup]
+2026-12-03T14:03:15.2614379Z ##[group]Disabling automatic garbage collection
+2026-12-03T14:03:15.2615062Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T14:03:15.2637137Z ##[endgroup]
+2026-12-03T14:03:15.2637756Z ##[group]Setting up auth
+2026-12-03T14:03:15.2642012Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T14:03:15.2672455Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T14:03:15.5752638Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T14:03:15.5774733Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T14:03:15.5920574Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T14:03:15.5944672Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T14:03:15.6100290Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T14:03:15.6122587Z ##[endgroup]
+2026-12-03T14:03:15.6123218Z ##[group]Fetching the repository
+2026-12-03T14:03:15.6136320Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +985d42595d048ba2d19f9fec851222ceb8a4beb1:refs/remotes/origin/main
+2026-12-03T14:03:16.0066212Z From https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-03T14:03:16.0066799Z  * [new ref]         985d42595d048ba2d19f9fec851222ceb8a4beb1 -> origin/main
+2026-12-03T14:03:16.0074129Z ##[endgroup]
+2026-12-03T14:03:16.0074766Z ##[group]Determining the checkout info
+2026-12-03T14:03:16.0075321Z ##[endgroup]
+2026-12-03T14:03:16.0075713Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T14:03:16.0162185Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T14:03:16.0174950Z ##[group]Checking out the ref
+2026-12-03T14:03:16.0178606Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-03T14:03:16.0257512Z Switched to a new branch 'main'
+2026-12-03T14:03:16.0268345Z branch 'main' set up to track 'origin/main'.
+2026-12-03T14:03:16.0276474Z ##[endgroup]
+2026-12-03T14:03:16.0310644Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T14:03:16.0329290Z 985d42595d048ba2d19f9fec851222ceb8a4beb1
+2026-12-03T14:03:16.0532670Z ##[group]Run actions/setup-node@v4
+2026-12-03T14:03:16.0532933Z with:
+2026-12-03T14:03:16.0533141Z   node-version: 22
+2026-12-03T14:03:16.0533365Z   always-auth: false
+2026-12-03T14:03:16.0533590Z   check-latest: false
+2026-12-03T14:03:16.0535554Z   token: ***
+2026-12-03T14:03:16.0535750Z ##[endgroup]
+2026-12-03T14:03:16.2735849Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-03T14:03:16.2739106Z (node:2131) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T14:03:16.2739959Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T14:03:16.2740852Z ##[group]Environment details
+2026-12-03T14:03:21.5580439Z node: v22.23.5
+2026-12-03T14:03:21.5580844Z npm: 10.9.9
+2026-12-03T14:03:21.5581411Z yarn: 1.22.22
+2026-12-03T14:03:21.5582515Z ##[endgroup]
+2026-12-03T14:03:21.5684235Z ##[group]Run npm ci
+2026-12-03T14:03:21.5684588Z [36;1mnpm ci[0m
+2026-12-03T14:03:22.4889388Z shell: /usr/bin/bash -e {0}
+2026-12-03T14:03:22.4889745Z ##[endgroup]
+2026-12-03T14:03:25.2776221Z 
+2026-12-03T14:03:25.2782624Z added 53 packages, and audited 54 packages in 3s
+2026-12-03T14:03:25.2783025Z 
+2026-12-03T14:03:25.2783229Z 16 packages are looking for funding
+2026-12-03T14:03:25.2827510Z   run `npm fund` for details
+2026-12-03T14:03:25.2827894Z 
+2026-12-03T14:03:25.2828291Z 3 vulnerabilities (1 moderate, 2 critical)
+2026-12-03T14:03:25.2828608Z 
+2026-12-03T14:03:25.2828758Z To address all issues, run:
+2026-12-03T14:03:25.2829201Z   npm audit fix --force
+2026-12-03T14:03:25.2829422Z 
+2026-12-03T14:03:25.2829624Z Run `npm audit` for details.
+2026-12-03T14:03:25.3041807Z ##[group]Run npm test
+2026-12-03T14:03:25.3042128Z [36;1mnpm test[0m
+2026-12-03T14:03:25.3071811Z shell: /usr/bin/bash -e {0}
+2026-12-03T14:03:25.3072105Z ##[endgroup]
+2026-12-03T14:03:25.3783183Z 
+2026-12-03T14:03:25.3783494Z > fenvix-hookup-test@1.0.0 pretest
+2026-12-03T14:03:25.3783915Z > echo pretest ran
+2026-12-03T14:03:25.3784036Z 
+2026-12-03T14:03:25.3810339Z pretest ran
+2026-12-03T14:03:25.3813940Z 
+2026-12-03T14:03:25.3814257Z > fenvix-hookup-test@1.0.0 test
+2026-12-03T14:03:25.3814535Z > vitest run
+2026-12-03T14:03:25.3814673Z 
+2026-12-03T14:03:25.7232826Z 
+2026-12-03T14:03:25.7253018Z [1m[46m RUN [49m[22m [36mv3.2.4 [39m[90m/home/runner/work/fenvix-hookup-test/fenvix-hookup-test[39m
+2026-12-03T14:03:25.7266412Z 
+2026-12-03T14:03:25.9433157Z  [32m✓[39m vt/sum.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+2026-12-03T14:03:25.9541886Z 
+2026-12-03T14:03:25.9549948Z [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+2026-12-03T14:03:25.9579746Z [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+2026-12-03T14:03:25.9580677Z [2m   Start at [22m 14:03:25
+2026-12-03T14:03:25.9581866Z [2m   Duration [22m 229ms[2m (transform 27ms, setup 0ms, collect 12ms, tests 1ms, environment 0ms, prepare 56ms)[22m
+2026-12-03T14:03:25.9582540Z 
+2026-12-03T14:03:26.0398569Z Post job cleanup.
+2026-12-03T14:03:26.1278569Z (node:2317) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T14:03:26.1279194Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T14:03:26.1404110Z Post job cleanup.
+2026-12-03T14:03:26.2018489Z [command]/usr/bin/git version
+2026-12-03T14:03:26.2043754Z git version 2.56.1
+2026-12-03T14:03:26.2069413Z Temporarily overriding HOME='/home/runner/work/_temp/f1ad34ab-8a7f-45c8-b086-d415166cdba5' before making global git config changes
+2026-12-03T14:03:26.2070482Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T14:03:26.2075548Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-03T14:03:26.2102186Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T14:03:26.2126218Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T14:03:26.2285683Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T14:03:26.2313038Z http.https://github.com/.extraheader
+2026-12-03T14:03:26.2322324Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T14:03:26.2354128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T14:03:26.2525420Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T14:03:26.2547400Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T14:03:26.2796374Z Cleaning up orphan processes
+2026-12-03T14:03:26.3063282Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
