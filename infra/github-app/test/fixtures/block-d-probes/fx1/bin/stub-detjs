@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+# Stub of detjs: an all-green node:test run of 2 tests, one lane, writing the files fenvix-run reads, with the
+# trace header meta.provable that node/src/provable.js:367 writes (runtime = `node<major>`, provable.js:63-64).
+import json, os, sys
+if sys.argv[1:] == ["--version"]:
+    print("detjs 0.0.0-stub"); sys.exit(0)
+a = {x.split("=",1)[0]: x.split("=",1)[1] for x in sys.argv[1:] if x.startswith("--det-") and "=" in x}
+rt = os.environ["STUB_RUNTIME"]
+json.dump({"outcomes": {"t.test.js::a": "passed", "t.test.js::b": "passed"}, "order": ["t.test.js::a","t.test.js::b"]}, open(a["--det-outcomes"], "w"))
+json.dump({"ran_files": {"t.test.js": {"duration": 0.1}}}, open(a["--det-cache-summary"], "w"))
+hdr = {"type": "header", "meta": {"status": {"passed": 2, "failed": 0, "not_proven": 0, "skipped": 0},
+       "controls": ["time", "seeds", "fs", "net", "timers"],
+       "provable": {"sensor": "node-surface/1", "contract": 1, "surface": "x", "runtime": rt}}}
+open(a["--det-trace"], "w").write(json.dumps(hdr) + "\n")
+open(a["--det-cache-receipts"], "w").write("")
+sys.exit(0)

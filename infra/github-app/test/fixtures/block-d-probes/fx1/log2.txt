@@ -1,0 +1,5 @@
+[fenvix] ignored (the wrapper sets them): --det-cache=/elsewhere
+[fenvix] project /tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/proj @ ; runner vitest; cache /tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/cache (cold)
+[fenvix] $ /tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/bin/argv-detjs vitest --det --det-cache=/tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/cache --det-cache-receipts=/tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/out/receipts.jsonl --det-cache-summary=/tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/out/cache-summary.json --det-outcomes=/tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/out/outcomes.json --det-trace=/tmp/claude-0/-home-user/8ae3d65a-ea89-594a-b548-7e3144fdfefd/scratchpad/fx1/out/trace.jsonl run --no-such-flag
+[fenvix] NOT PROVEN: the run could not watch what tests touched (the run declared no sensor)
+[fenvix] tests 0, reused with proof 0, ran 0, saved 0.0 s of test time, failed 0, flaky 0, not proven 1; exit 1

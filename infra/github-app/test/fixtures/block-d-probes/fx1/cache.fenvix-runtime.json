@@ -1,0 +1,12 @@
+{
+ "digest": null,
+ "config": null,
+ "engine": "detjs",
+ "dist_list": [
+  "detjs@0.0.0-stub"
+ ],
+ "node": null,
+ "runner_version": null,
+ "parts": null,
+ "identity_seconds": null
+}

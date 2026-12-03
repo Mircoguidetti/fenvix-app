@@ -1,0 +1,19 @@
+== job .env ($S=/tmp/tmp.vsx7LytTOA)
+FENVIX_HOME=$S/home/fenvix
+FENVIX_CACHE_ROOT=$S/home/fenvix/cache
+FENVIX_WHEEL_DIR=$S/home/fenvix/wheels
+FENVIX_PYTHON=3.13
+
+PATH=$S/home/fenvix/bin:$S/home/.local/bin:$S/home/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/fenvix/bin/fenvix-job-completed
+ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/fenvix/bin/fenvix-job-started
+FENVIX_SPOOL=/var/spool/fenvix-summaries
+== $FENVIX_HOME/bin: detjs fenvix-run 
+== what the customer's test command resolves to on the job PATH (before any setup-node step)
+npm         -> /usr/local/bin/npm
+npx         -> /usr/local/bin/npx
+node        -> /usr/local/bin/node
+vitest      -> (not on PATH: node_modules/.bin via npx)
+fenvix-run  -> $S/home/fenvix/bin/fenvix-run
+detjs       -> $S/home/fenvix/bin/detjs
+== variables a Node test process would read (NODE_OPTIONS, npm_config_*, VITEST*): 0

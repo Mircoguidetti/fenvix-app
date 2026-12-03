@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+import sys, os
+if sys.argv[1:] == ["--version"]: print("detjs 0.0.0-stub"); sys.exit(0)
+open(os.environ["ARGV_OUT"], "w").write(" ".join(sys.argv[1:]) + "\n"); sys.exit(1)
