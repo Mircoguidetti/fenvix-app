@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -378,5 +378,74 @@ describe("job-completed hook and poster: `engine not used` reaches the App (D-4,
     }, (e) => (e ? reject(e) : resolve())));
     await new Promise((r) => srv.close(r));
     assert.deepEqual(got, [{ repositoryId: 11, runId: 22, runAttempt: 1, runnerName: "fenvix-j1", engineNotUsed: "engine not used: node 20 (the engine runs on node22, node24, node26)", switchOff: false }]);
+  });
+});
+
+describe("code review round 1 (new-brain review-block-d-code-round-1.md)", () => {
+  // DEF-2: /usr/bin/bash sources $BASH_ENV before the step; the wrapper (bash -p) and the engine do not. The fixed
+  // patch: such a step runs as written, and says so.
+  for (const [name, v] of [["BASH_ENV", "/etc/some-env.sh"], ["ENV", "/etc/some-env.sh"], ["BASHOPTS", "extglob"], ["SHELLOPTS", "braceexpand:hashall:interactive-comments"]] as const) {
+    it(`DEF-2: ${name} set in the step's environment: plain, written as not used (side by side and the gate)`, () => {
+      // protects=D-1 condition 4 and the step's environment (DEF-2); fails_when=the engine starts with another node or
+      // environment than the step would have; no_claim=-.
+      for (const s of [VITEST, { ...VITEST, path: "move" as const, switch_on: true }]) {
+        const m = machine();
+        const benv = join(m.root, "some-env.sh"); writeFileSync(benv, "");
+        const r = step(m, "npx vitest run", [s], { env: { [name]: name.endsWith("ENV") ? benv : v } });
+        assert.equal(engineRan(m), false, `${name} ${s.path}`);
+        assert.match(r.out, /PLAIN npx vitest run/);
+        assert.equal(r.status, 0, r.out);
+        assert.match(notUsed(m)!, new RegExp(`^engine not used: ${name} is set \\(`));
+      }
+    });
+  }
+  it("DEF-3: an unmatched call by name keeps $0 (bash -c, bash -s)", () => {
+    // protects=D-9 "the same arguments"; fails_when=$0 becomes /usr/bin/bash; no_claim=-.
+    const m = machine();
+    const bin = join(m.root, "bin"); mkdirSync(bin);
+    symlinkSync(WRAPPER, join(bin, "bash"));
+    const env = { PATH: `${bin}:/usr/bin:/bin`, GITHUB_ACTIONS: "true", RUNNER_TEMP: m.temp, FENVIX_TEST_STEPS_B64: b64([VITEST]) };
+    const c = spawnSync("/usr/bin/env", ["bash", "-c", 'echo "$0"'], { env, encoding: "utf8" });
+    assert.equal(c.stdout, "bash\n");
+    const s = spawnSync("/usr/bin/env", ["bash", "-s"], { env, input: 'echo "$0"\n', encoding: "utf8" });
+    assert.equal(s.stdout, "bash\n");
+  });
+});
+
+describe("DEF-1: fenvix-imds-block also blocks the job user's subordinate ids", () => {
+  it("one rule per subordinate uid and gid range of fenvix (read from the files), v4 and v6, besides the users", () => {
+    // protects=the machine's credentials (F6) from a job that runs as a subordinate uid through rootlesskit (DEF-1);
+    // fails_when=the range is not blocked, or is hard-coded; no_claim=that iptables matches it (imds-escape-fixed.sh,
+    // MEASURED in a container; P4 runs it again on the machine).
+    const root = mkdtempSync(join(tmpdir(), "fenvix-imds-"));
+    const bin = join(root, "bin"); mkdirSync(bin);
+    const log = join(root, "calls");
+    for (const t of ["iptables", "ip6tables"]) writeFileSync(join(bin, t), `#!/bin/sh\necho "${t} $*" >>${JSON.stringify(log)}\n[ "$1" = -C ] && exit 1\nexit 0\n`);
+    writeFileSync(join(bin, "id"), "#!/bin/sh\nexit 0\n");
+    for (const f of ["iptables", "ip6tables", "id"]) chmodSync(join(bin, f), 0o755);
+    writeFileSync(join(root, "subuid"), "other:200000:65536\nfenvix:100000:65536\nfenvix:300000:10\n");
+    writeFileSync(join(root, "subgid"), "fenvix:400000:65536\n");
+    const r = spawnSync("bash", [join(FILES, "fenvix-imds-block")], { env: { PATH: `${bin}:/usr/bin:/bin`, FENVIX_SUBUID: join(root, "subuid"), FENVIX_SUBGID: join(root, "subgid") }, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const inserts = readFileSync(log, "utf8").trim().split("\n").filter((l) => / -I /.test(l));
+    assert.deepEqual(inserts, [
+      "iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner fenvix -j REJECT",
+      "ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --uid-owner fenvix -j REJECT",
+      "iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner fenvix-post -j REJECT",
+      "ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --uid-owner fenvix-post -j REJECT",
+      "iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner 100000-165535 -j REJECT",
+      "ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --uid-owner 100000-165535 -j REJECT",
+      "iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner 300000-300009 -j REJECT",
+      "ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --uid-owner 300000-300009 -j REJECT",
+      "iptables -I OUTPUT -d 169.254.169.254 -m owner --gid-owner 400000-465535 -j REJECT",
+      "ip6tables -I OUTPUT -d fd00:ec2::254 -m owner --gid-owner 400000-465535 -j REJECT",
+    ]);
+  });
+  it("the block runs before the rootless daemon and the runner (units)", () => {
+    for (const u of ["fenvix-dockerd.service", "fenvix-runner-jit.service", "fenvix-runner.service"]) {
+      const t = readFileSync(join(FILES, u), "utf8");
+      assert.match(t, /^After=.*fenvix-imds-block\.service/m, u);
+      assert.match(t, /^Requires=fenvix-imds-block\.service/m, u);
+    }
   });
 });
