@@ -520,11 +520,17 @@ function procRoot(o: { tcp?: Row[]; udp?: Row[]; tcp6?: Row[]; udp6?: Row[]; uni
 const MACHINE_OWN: Row[] = [["0A", "0100007F:1F90", "00000000:0000", 1001]];             // the machine's own listener
 const MACHINE_UNIX: [string, number, string][] = [["00010000", 2001, "/run/fenvix-docker/docker.sock"]];
 
-/** A machine whose fenvix-run stub also logs FENVIX_JOB_SERVICES; a docker stub (STUB_DOCKER: ids, or "hang"). */
-function sigMachine(o: { engineExit?: number; engineSummary?: string | null; node?: number } = {}) {
+/**
+ * A machine whose fenvix-run stub also logs FENVIX_JOB_SERVICES; a docker stub (STUB_DOCKER: ids, or "hang"). The stub
+ * carries the engine's marker `def service_job_exempt(` (the engine fix C2, claude/exam-machine e84c4d5c1
+ * runner/fenvix-run:811) unless `marker: false`: D0 exports the variable only to an engine that accepts it.
+ */
+function sigMachine(o: { engineExit?: number; engineSummary?: string | null; node?: number; marker?: boolean } = {}) {
   const m = machine(o);
   const run = join(m.home, "bin", "fenvix-run");
-  writeFileSync(run, readFileSync(run, "utf8").replace(`{ printf 'cwd=%s\\n' "$PWD";`, `{ printf 'jobsvc=%s\\n' "\${FENVIX_JOB_SERVICES-<unset>}"; printf 'cwd=%s\\n' "$PWD";`));
+  let text = readFileSync(run, "utf8").replace(`{ printf 'cwd=%s\\n' "$PWD";`, `{ printf 'jobsvc=%s\\n' "\${FENVIX_JOB_SERVICES-<unset>}"; printf 'cwd=%s\\n' "$PWD";`);
+  if (o.marker !== false) text = text.replace("\nAUDITED\n", "\ndef service_job_exempt(meta: dict, cache_off: bool) -> bool:\nAUDITED\n");
+  writeFileSync(run, text);
   writeFileSync(join(m.tools, "docker"), `#!/usr/bin/env bash
 echo "$*" >>"${m.root}/docker.calls"
 case "\${STUB_DOCKER:-}" in hang) sleep 30 ;; fail) exit 1 ;; "") exit 0 ;; *) printf '%s\\n' \${STUB_DOCKER} ;; esac
@@ -537,7 +543,7 @@ function jobStarted(m: M, proc: string) {
   return spawnSync("bash", [join(FILES, "fenvix-job-started.sh")], { env: { PATH: "/usr/bin:/bin", HOME: m.root, RUNNER_TEMP: m.temp, FENVIX_PROC_ROOT: proc }, encoding: "utf8" });
 }
 const jobsvc = (m: M) => engineArgs(m).find((l) => l.startsWith("jobsvc="))!.slice("jobsvc=".length);
-const SIG = (proc: string, extra: Record<string, string> = {}) => ({ env: { FENVIX_PROC_ROOT: proc, FENVIX_SIGNAL_ON: "1", ...extra } });
+const SIG = (proc: string, extra: Record<string, string> = {}) => ({ env: { FENVIX_PROC_ROOT: proc, ...extra } });
 
 describe("amendment 1, D1: the services signal (FENVIX_JOB_SERVICES)", () => {
   const base = () => procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX });
@@ -631,12 +637,26 @@ describe("amendment 1, D1: the services signal (FENVIX_JOB_SERVICES)", () => {
     assert.equal(jobsvc(m), "1");
     assert.match(r.out, /services: listeners=0 containers=0 baseline=present/);
   });
-  it("D0: with FENVIX_SIGNAL_ON unset, the variable is never exported (and an inherited one is unset); the line is still logged", () => {
-    const m = sigMachine(); jobStarted(m, base());
+  it("D0: a fenvix-run without the marker (an engine that does not accept a declared service job): no variable, an inherited one unset; the line is still logged", () => {
+    const m = sigMachine({ marker: false }); jobStarted(m, base());
     const now = procRoot({ tcp: [...MACHINE_OWN, ["0A", "0100007F:1538", "00000000:0000", 1002]], unix: MACHINE_UNIX });
-    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], { env: { FENVIX_PROC_ROOT: now, FENVIX_JOB_SERVICES: "3" } });
+    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], { env: { FENVIX_PROC_ROOT: now, FENVIX_JOB_SERVICES: "3", FENVIX_SIGNAL_ON: "1" } });
     assert.equal(jobsvc(m), "<unset>");
     assert.match(r.out, /services: listeners=1 containers=0 baseline=present/);
+  });
+  it("D0: a fenvix-run with the marker gives the variable", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    step(m, "npx vitest run", [VITEST], { env: { FENVIX_PROC_ROOT: procRoot({ tcp: [...MACHINE_OWN, ["0A", "0100007F:1538", "00000000:0000", 1002]], unix: MACHINE_UNIX }) } });
+    assert.equal(jobsvc(m), "1");
+  });
+  it("D0: fenvix-step judge 0 prints stand (a green service job stands)", () => {
+    const m = machine(); mkdirSync(join(m.temp, "fenvix"), { recursive: true });
+    writeFileSync(join(m.temp, "fenvix", "summary.json"), JSON.stringify({ exit: 0, failed: [], not_proven: 0, status: { passed: 3, failed: 0, not_proven: 0 } }));
+    for (const gate of ["1", "0"]) {
+      const r = spawnSync("python3", ["-I", join(FILES, "fenvix-step"), "judge", "0", gate], { env: { PATH: "/usr/bin:/bin", RUNNER_TEMP: m.temp }, encoding: "utf8" });
+      assert.equal(r.stdout, "stand\n");
+    }
+    assert.equal(existsSync(m.switchOff), false);
   });
   it("a plain call is not touched: no snapshot, no docker call", () => {
     const m = sigMachine(); const p = base(); jobStarted(m, p);

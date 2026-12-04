@@ -307,3 +307,14 @@ describe("amendment 1, D1b: the learned job_services flag travels to the machine
     assert.equal((w as { jobServices?: boolean }).jobServices, true);
   });
 });
+
+describe("amendment 1, D0: a green summary from a declared service job", () => {
+  it("conclusionOf gives success (meta.service_job >= 1, the engine fix C2: not proven 0, exit 0)", () => {
+    // The engine's summary of the reviewer's R1 with the fix (fixtures/runner-signal): tests 3, failed 0, not proven 0, exit 0.
+    const raw = { ...JSON.parse(readFileSync(new URL("../fixtures/runner/job3-warm-pass.summary.json", import.meta.url), "utf8")), exit: 0, not_proven: 0, failed: [], provable_absent: null, status: { passed: 3, failed: 0, not_proven: 0, skipped: 0 } };
+    const s = parseSummary(raw);
+    assert.equal(conclusionOf(s, "success"), "success");
+    assert.equal(runStatus("success", s), "passed");
+  });
+});
+
