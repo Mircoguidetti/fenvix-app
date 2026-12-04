@@ -640,7 +640,7 @@ describe("amendment 1, D1: the services signal (FENVIX_JOB_SERVICES)", () => {
   it("D0: a fenvix-run without the marker (an engine that does not accept a declared service job): no variable, an inherited one unset; the line is still logged", () => {
     const m = sigMachine({ marker: false }); jobStarted(m, base());
     const now = procRoot({ tcp: [...MACHINE_OWN, ["0A", "0100007F:1538", "00000000:0000", 1002]], unix: MACHINE_UNIX });
-    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], { env: { FENVIX_PROC_ROOT: now, FENVIX_JOB_SERVICES: "3", FENVIX_SIGNAL_ON: "1" } });
+    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], { env: { FENVIX_PROC_ROOT: now, FENVIX_JOB_SERVICES: "3" } });
     assert.equal(jobsvc(m), "<unset>");
     assert.match(r.out, /services: listeners=1 containers=0 baseline=present/);
   });
