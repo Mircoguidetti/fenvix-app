@@ -34,7 +34,7 @@ if [ -z "$fx_form" ] || [ "${GITHUB_ACTIONS:-}" != true ] || [ -z "${FENVIX_TEST
 fi
 
 fx_step="$(fx_dir)/fenvix-step"
-fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=() fx_job_services=0
+fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=() fx_job_services=0 fx_signal_ok=0
 # The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
 fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_form" 2>/dev/null)" && eval "$fx_decision"
 if [ "$fx_action" != engine ]; then
@@ -44,8 +44,8 @@ fi
 # Amendment 1, D1: the services signal. What listens now and did not at job start (the job-started hook's baseline),
 # plus the running containers, is the job's: FENVIX_JOB_SERVICES=<count> for the engine. A failed read, or no
 # baseline, sets it; the learned flag (D1b, job_services at launch) sets it; nothing found unsets it, so a workflow
-# env: cannot pass one through. D0: exported only with FENVIX_SIGNAL_ON=1 (off until the engine accepts a declared
-# service job); the line is logged either way.
+# env: cannot pass one through. D0: exported only to an engine that accepts a declared service job (the installed
+# fenvix-run defines service_job_exempt, the engine fix C2; fenvix-step decide reads it); the line is logged either way.
 fx_signal() {
   local base="$RUNNER_TEMP/fenvix-listeners.base" now ids h new=0 containers=0 failed=0 baseline=present
   [ -f "$base" ] || { baseline=missing; failed=1; }
@@ -66,7 +66,7 @@ fx_signal() {
   local count=$((new + containers))
   if [ "$count" -lt 1 ] && { [ "$failed" = 1 ] || [ "$fx_job_services" = 1 ]; }; then count=1; fi
   echo "[fenvix] services: listeners=$new containers=$containers baseline=$baseline"
-  if [ "${FENVIX_SIGNAL_ON:-}" = 1 ] && [ "$count" -ge 1 ]; then export FENVIX_JOB_SERVICES="$count"; else unset FENVIX_JOB_SERVICES; fi
+  if [ "$fx_signal_ok" = 1 ] && [ "$count" -ge 1 ]; then export FENVIX_JOB_SERVICES="$count"; else unset FENVIX_JOB_SERVICES; fi
 }
 fx_signal
 

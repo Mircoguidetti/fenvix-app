@@ -35,6 +35,16 @@ def write_not_used(reason, weak=False):
         f.write(f"engine not used: {reason}\n")
 
 
+def accepts_service_jobs(fenvix_run):
+    """Amendment 1 D0: the installed engine accepts a declared service job (the engine fix C2, claude/exam-machine
+    e84c4d5c1 runner/fenvix-run:811) when it defines `service_job_exempt`; read like _AUDITED_RUNTIMES below."""
+    try:
+        with open(fenvix_run, encoding="utf-8", errors="replace") as f:
+            return re.search(r"^def service_job_exempt\(", f.read(), re.M) is not None
+    except OSError:
+        return False
+
+
 def audited_nodes(fenvix_run):
     with open(fenvix_run, encoding="utf-8", errors="replace") as f:
         m = re.search(r"^_AUDITED_RUNTIMES = \(([^)]*)\)", f.read(), re.M)
@@ -125,7 +135,8 @@ def decide(script):
         return plain()
     q = shlex.quote
     print(f"fx_action=engine fx_run={q(fenvix_run)} fx_runner={q(s['runner'])} fx_project={q(here)} fx_gate={1 if gate else 0}"
-          f" fx_job_services={1 if s.get('job_services') is True else 0}")
+          f" fx_job_services={1 if s.get('job_services') is True else 0}"
+          f" fx_signal_ok={1 if accepts_service_jobs(fenvix_run) else 0}")
     print("fx_args=(" + " ".join(q(a) for a in s["args"]) + ")")
     return 0
 
