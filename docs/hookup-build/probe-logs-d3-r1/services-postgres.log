@@ -1,0 +1,380 @@
+﻿2026-12-04T18:06:32.3537308Z Current runner version: '2.338.2'
+2026-12-04T18:06:32.3558531Z ##[group]Runner Image Provisioner
+2026-12-04T18:06:32.3559256Z Hosted Compute Agent
+2026-12-04T18:06:32.3559834Z Version: 20261111.635
+2026-12-04T18:06:32.3560425Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T18:06:32.3561047Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T18:06:32.3561692Z Worker ID: {306ad226-3841-4aff-94fa-70b831361781}
+2026-12-04T18:06:32.3562300Z Region: westus3
+2026-12-04T18:06:32.3562864Z Cloud: Azure
+2026-12-04T18:06:32.3563503Z ##[endgroup]
+2026-12-04T18:06:32.3564721Z ##[group]Operating System
+2026-12-04T18:06:32.3565332Z Ubuntu
+2026-12-04T18:06:32.3565768Z 24.04.5
+2026-12-04T18:06:32.3566238Z LTS
+2026-12-04T18:06:32.3566736Z ##[endgroup]
+2026-12-04T18:06:32.3567207Z ##[group]Runner Image
+2026-12-04T18:06:32.3567765Z Image: ubuntu-24.04
+2026-12-04T18:06:32.3568255Z Version: 20261129.29.1
+2026-12-04T18:06:32.3569425Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T18:06:32.3570838Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T18:06:32.3571730Z ##[endgroup]
+2026-12-04T18:06:32.3572778Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T18:06:32.3574587Z Contents: read
+2026-12-04T18:06:32.3575570Z Metadata: read
+2026-12-04T18:06:32.3576048Z Packages: read
+2026-12-04T18:06:32.3576555Z ##[endgroup]
+2026-12-04T18:06:32.3578414Z Secret source: Actions
+2026-12-04T18:06:32.3579295Z Cache mode: write
+2026-12-04T18:06:32.3579874Z Prepare workflow directory
+2026-12-04T18:06:32.4552184Z Prepare all required actions
+2026-12-04T18:06:32.4607610Z Getting action download info
+2026-12-04T18:06:32.7799561Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-04T18:06:32.8804549Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-04T18:06:33.0478174Z Complete job name: services-postgres
+2026-12-04T18:06:33.1041396Z ##[group]Checking docker version
+2026-12-04T18:06:33.1049395Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-04T18:06:33.1787201Z '1.48'
+2026-12-04T18:06:33.1800974Z Docker daemon API version: '1.48'
+2026-12-04T18:06:33.1801388Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-04T18:06:33.1941443Z '1.48'
+2026-12-04T18:06:33.1954484Z Docker client API version: '1.48'
+2026-12-04T18:06:33.1957726Z ##[endgroup]
+2026-12-04T18:06:33.1958959Z ##[group]Clean up resources from previous jobs
+2026-12-04T18:06:33.1961922Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=96fb11"
+2026-12-04T18:06:33.2144216Z ##[command]/usr/bin/docker network prune --force --filter "label=96fb11"
+2026-12-04T18:06:33.2246816Z ##[endgroup]
+2026-12-04T18:06:33.2247097Z ##[group]Create local container network
+2026-12-04T18:06:33.2252451Z ##[command]/usr/bin/docker network create --label 96fb11 github_network_ba5569108924471a9e803eb33a9067e7
+2026-12-04T18:06:33.2619799Z f84e73477bd70199f5cfb0970ff7feaff6fe0601b2b48187831c2eff19c98ed8
+2026-12-04T18:06:33.2647963Z ##[endgroup]
+2026-12-04T18:06:33.2664145Z ##[group]Starting postgres service container
+2026-12-04T18:06:33.2677890Z ##[command]/usr/bin/docker pull postgres:16
+2026-12-04T18:06:34.0956088Z 16: Pulling from library/postgres
+2026-12-04T18:06:34.3153543Z 40748add9f4f: Pulling fs layer
+2026-12-04T18:06:34.3154383Z 1be8baae3c53: Pulling fs layer
+2026-12-04T18:06:34.3154743Z e91b6b814ba6: Pulling fs layer
+2026-12-04T18:06:34.3155021Z 46e4f78fd254: Pulling fs layer
+2026-12-04T18:06:34.3155279Z 111f378001d9: Pulling fs layer
+2026-12-04T18:06:34.3155544Z c362828e9ca3: Pulling fs layer
+2026-12-04T18:06:34.3155824Z 9be9d0609035: Pulling fs layer
+2026-12-04T18:06:34.3156074Z 72bd85048465: Pulling fs layer
+2026-12-04T18:06:34.3156330Z 3b9319a24e33: Pulling fs layer
+2026-12-04T18:06:34.3156591Z cc2ed79b34db: Pulling fs layer
+2026-12-04T18:06:34.3156843Z 34ff39ac908b: Pulling fs layer
+2026-12-04T18:06:34.3157423Z 91d82016f303: Pulling fs layer
+2026-12-04T18:06:34.3157650Z cfa3776983f1: Pulling fs layer
+2026-12-04T18:06:34.3157818Z 111f378001d9: Waiting
+2026-12-04T18:06:34.3157980Z c362828e9ca3: Waiting
+2026-12-04T18:06:34.3158190Z 9be9d0609035: Waiting
+2026-12-04T18:06:34.3158357Z 72bd85048465: Waiting
+2026-12-04T18:06:34.3158502Z 3b9319a24e33: Waiting
+2026-12-04T18:06:34.3158647Z cc2ed79b34db: Waiting
+2026-12-04T18:06:34.3158789Z 34ff39ac908b: Waiting
+2026-12-04T18:06:34.3158972Z 91d82016f303: Waiting
+2026-12-04T18:06:34.3159140Z 46e4f78fd254: Waiting
+2026-12-04T18:06:34.3159281Z cfa3776983f1: Waiting
+2026-12-04T18:06:34.5292555Z 1be8baae3c53: Verifying Checksum
+2026-12-04T18:06:34.5293711Z 1be8baae3c53: Download complete
+2026-12-04T18:06:34.5471035Z e91b6b814ba6: Verifying Checksum
+2026-12-04T18:06:34.5471483Z e91b6b814ba6: Download complete
+2026-12-04T18:06:34.6181906Z 40748add9f4f: Verifying Checksum
+2026-12-04T18:06:34.6182388Z 40748add9f4f: Download complete
+2026-12-04T18:06:34.7109823Z 46e4f78fd254: Verifying Checksum
+2026-12-04T18:06:34.7424097Z 46e4f78fd254: Download complete
+2026-12-04T18:06:34.7424470Z 111f378001d9: Download complete
+2026-12-04T18:06:34.8076392Z c362828e9ca3: Verifying Checksum
+2026-12-04T18:06:34.8835092Z c362828e9ca3: Download complete
+2026-12-04T18:06:34.8835591Z 9be9d0609035: Verifying Checksum
+2026-12-04T18:06:34.8836155Z 9be9d0609035: Download complete
+2026-12-04T18:06:34.9243577Z 72bd85048465: Verifying Checksum
+2026-12-04T18:06:34.9243970Z 72bd85048465: Download complete
+2026-12-04T18:06:35.0638631Z cc2ed79b34db: Verifying Checksum
+2026-12-04T18:06:35.0639083Z cc2ed79b34db: Download complete
+2026-12-04T18:06:35.0988851Z 34ff39ac908b: Verifying Checksum
+2026-12-04T18:06:35.0989198Z 34ff39ac908b: Download complete
+2026-12-04T18:06:35.2091315Z 3b9319a24e33: Verifying Checksum
+2026-12-04T18:06:35.2091643Z 3b9319a24e33: Download complete
+2026-12-04T18:06:35.2174683Z 40748add9f4f: Pull complete
+2026-12-04T18:06:35.2505811Z 91d82016f303: Verifying Checksum
+2026-12-04T18:06:35.2506316Z 91d82016f303: Download complete
+2026-12-04T18:06:35.2879342Z cfa3776983f1: Verifying Checksum
+2026-12-04T18:06:35.2879514Z cfa3776983f1: Download complete
+2026-12-04T18:06:37.8920770Z 1be8baae3c53: Pull complete
+2026-12-04T18:06:38.0831349Z e91b6b814ba6: Pull complete
+2026-12-04T18:06:38.1237505Z 46e4f78fd254: Pull complete
+2026-12-04T18:06:38.4624403Z 111f378001d9: Pull complete
+2026-12-04T18:06:38.5146285Z c362828e9ca3: Pull complete
+2026-12-04T18:06:38.5233013Z 9be9d0609035: Pull complete
+2026-12-04T18:06:38.5308229Z 72bd85048465: Pull complete
+2026-12-04T18:06:41.9726758Z 3b9319a24e33: Pull complete
+2026-12-04T18:06:41.9854281Z cc2ed79b34db: Pull complete
+2026-12-04T18:06:41.9936516Z 34ff39ac908b: Pull complete
+2026-12-04T18:06:42.0018779Z 91d82016f303: Pull complete
+2026-12-04T18:06:42.0110366Z cfa3776983f1: Pull complete
+2026-12-04T18:06:42.0141189Z Digest: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+2026-12-04T18:06:42.0152357Z Status: Downloaded newer image for postgres:16
+2026-12-04T18:06:42.0158717Z docker.io/library/postgres:16
+2026-12-04T18:06:42.0205048Z ##[command]/usr/bin/docker create --name d8a2780a573d4e8d9907181f48d27aa8_postgres16_c23f26 --label 96fb11 --network github_network_ba5569108924471a9e803eb33a9067e7 --network-alias postgres -p 5432:5432 --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10 -e "POSTGRES_PASSWORD=postgres" -e GITHUB_ACTIONS=true -e CI=true postgres:16
+2026-12-04T18:06:42.0394257Z 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:42.0412119Z ##[command]/usr/bin/docker start 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:42.2000544Z 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:42.2022053Z ##[command]/usr/bin/docker ps --all --filter id=3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-04T18:06:42.2131404Z 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079 Up Less than a second (health: starting)
+2026-12-04T18:06:42.2152460Z ##[command]/usr/bin/docker port 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:42.2276753Z 5432/tcp -> 0.0.0.0:5432
+2026-12-04T18:06:42.2277208Z 5432/tcp -> [::]:5432
+2026-12-04T18:06:42.2306469Z ##[endgroup]
+2026-12-04T18:06:42.2314923Z ##[group]Waiting for all services to be ready
+2026-12-04T18:06:42.2324388Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:42.2439696Z starting
+2026-12-04T18:06:42.2458874Z postgres service is starting, waiting 2 seconds before checking again.
+2026-12-04T18:06:44.2460024Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:44.2562469Z starting
+2026-12-04T18:06:44.2575796Z postgres service is starting, waiting 3 seconds before checking again.
+2026-12-04T18:06:48.1009578Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:48.1111113Z healthy
+2026-12-04T18:06:48.1136652Z postgres service is healthy.
+2026-12-04T18:06:48.1137058Z ##[endgroup]
+2026-12-04T18:06:48.1771063Z ##[group]Run actions/checkout@v4
+2026-12-04T18:06:48.1771305Z with:
+2026-12-04T18:06:48.1771435Z   repository: Mircoguidetti/fenvix-hookup-test
+2026-12-04T18:06:48.1772965Z   token: ***
+2026-12-04T18:06:48.1773071Z   ssh-strict: true
+2026-12-04T18:06:48.1773301Z   ssh-user: git
+2026-12-04T18:06:48.1773414Z   persist-credentials: true
+2026-12-04T18:06:48.1773538Z   clean: true
+2026-12-04T18:06:48.1773651Z   sparse-checkout-cone-mode: true
+2026-12-04T18:06:48.1773786Z   fetch-depth: 1
+2026-12-04T18:06:48.1773891Z   fetch-tags: false
+2026-12-04T18:06:48.1774013Z   show-progress: true
+2026-12-04T18:06:48.1774121Z   lfs: false
+2026-12-04T18:06:48.1774221Z   submodules: false
+2026-12-04T18:06:48.1774333Z   set-safe-directory: true
+2026-12-04T18:06:48.1774462Z   allow-unsafe-pr-checkout: false
+2026-12-04T18:06:48.1774667Z ##[endgroup]
+2026-12-04T18:06:48.3827790Z Syncing repository: Mircoguidetti/fenvix-hookup-test
+2026-12-04T18:06:48.3828876Z ##[group]Getting Git version info
+2026-12-04T18:06:48.3829281Z Working directory is '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-04T18:06:48.3829769Z [command]/usr/bin/git version
+2026-12-04T18:06:48.3897136Z git version 2.56.1
+2026-12-04T18:06:48.3910335Z ##[endgroup]
+2026-12-04T18:06:48.3919565Z Temporarily overriding HOME='/home/runner/work/_temp/52aa31f8-bd9c-4803-abe2-a3f4c4b502da' before making global git config changes
+2026-12-04T18:06:48.3920177Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T18:06:48.3922976Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T18:06:48.3966688Z Deleting the contents of '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-04T18:06:48.3970245Z ##[group]Initializing the repository
+2026-12-04T18:06:48.3973467Z [command]/usr/bin/git init /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T18:06:48.4092398Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T18:06:48.4093272Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T18:06:48.4093933Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T18:06:48.4094270Z hint: call:
+2026-12-04T18:06:48.4094423Z hint:
+2026-12-04T18:06:48.4094674Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T18:06:48.4094859Z hint:
+2026-12-04T18:06:48.4095124Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T18:06:48.4095506Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T18:06:48.4096066Z hint:
+2026-12-04T18:06:48.4096227Z hint: 	git branch -m <name>
+2026-12-04T18:06:48.4096407Z hint:
+2026-12-04T18:06:48.4096613Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T18:06:48.4097145Z Initialized empty Git repository in /home/runner/work/fenvix-hookup-test/fenvix-hookup-test/.git/
+2026-12-04T18:06:48.4099851Z [command]/usr/bin/git remote add origin https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-04T18:06:48.4157168Z ##[endgroup]
+2026-12-04T18:06:48.4157491Z ##[group]Disabling automatic garbage collection
+2026-12-04T18:06:48.4165567Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T18:06:48.4192522Z ##[endgroup]
+2026-12-04T18:06:48.4198434Z ##[group]Setting up auth
+2026-12-04T18:06:48.4198656Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T18:06:48.4228513Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T18:06:48.4547681Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T18:06:48.4582344Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T18:06:48.4759450Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T18:06:48.4793650Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T18:06:48.4970062Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T18:06:48.5007994Z ##[endgroup]
+2026-12-04T18:06:48.5008308Z ##[group]Fetching the repository
+2026-12-04T18:06:48.5015929Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +7c848dd9934184c6b388999b88d971c5267d7974:refs/remotes/origin/main
+2026-12-04T18:06:48.9417065Z From https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-04T18:06:48.9417569Z  * [new ref]         7c848dd9934184c6b388999b88d971c5267d7974 -> origin/main
+2026-12-04T18:06:48.9427493Z ##[endgroup]
+2026-12-04T18:06:48.9427712Z ##[group]Determining the checkout info
+2026-12-04T18:06:48.9427936Z ##[endgroup]
+2026-12-04T18:06:48.9428834Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T18:06:48.9484581Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T18:06:48.9515921Z ##[group]Checking out the ref
+2026-12-04T18:06:48.9519322Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T18:06:48.9579597Z Switched to a new branch 'main'
+2026-12-04T18:06:48.9584156Z branch 'main' set up to track 'origin/main'.
+2026-12-04T18:06:48.9587567Z ##[endgroup]
+2026-12-04T18:06:48.9625275Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T18:06:48.9652793Z 7c848dd9934184c6b388999b88d971c5267d7974
+2026-12-04T18:06:48.9938661Z ##[group]Run bash probe/machine-signal.sh
+2026-12-04T18:06:48.9938872Z [36;1mbash probe/machine-signal.sh[0m
+2026-12-04T18:06:48.9974511Z shell: /usr/bin/bash -e {0}
+2026-12-04T18:06:48.9974659Z ##[endgroup]
+2026-12-04T18:06:57.5338716Z baseline: 50 rows
+2026-12-04T18:06:57.5344476Z tcp 11178 00000000:1538
+2026-12-04T18:06:57.5344689Z tcp 11179 00000000000000000000000000000000:1538
+2026-12-04T18:06:57.5344924Z tcp 5410 3500007F:0035
+2026-12-04T18:06:57.5345071Z tcp 5412 3600007F:0035
+2026-12-04T18:06:57.5345203Z tcp 5689 00000000000000000000000000000000:0016
+2026-12-04T18:06:57.5345344Z tcp 6546 00000000:0016
+2026-12-04T18:06:57.5345521Z udp 5409 3500007F:0035
+2026-12-04T18:06:57.5345692Z udp 5411 3600007F:0035
+2026-12-04T18:06:57.5345859Z udp 6420 E000010A:0044
+2026-12-04T18:06:57.5346273Z udp 8715 0100007F:0143
+2026-12-04T18:06:57.5346453Z udp 8716 00000000000000000000000001000000:0143
+2026-12-04T18:06:57.5346712Z unix 10015 /tmp/dotnet-diagnostic-1950-1878-socket
+2026-12-04T18:06:57.5347070Z unix 10528 /var/run/docker/libnetwork/60905959fe7f.sock
+2026-12-04T18:06:57.5347574Z unix 12238 /run/containerd/s/6a894b7944a19d8d3267ff775e4b503f8105ab9d17106c581a0b95228ba70bc8
+2026-12-04T18:06:57.5347964Z unix 12742 /tmp/dotnet-diagnostic-1931-1740-socket
+2026-12-04T18:06:57.5348130Z unix 1400 /run/systemd/io.systemd.sysext
+2026-12-04T18:06:57.5348287Z unix 190 /run/systemd/journal/io.systemd.journal
+2026-12-04T18:06:57.5348470Z unix 2601 /run/systemd/private
+2026-12-04T18:06:57.5348623Z unix 2603 /run/systemd/userdb/io.systemd.DynamicUser
+2026-12-04T18:06:57.5348807Z unix 2604 /run/systemd/io.systemd.ManagedOOM
+2026-12-04T18:06:57.5348961Z unix 2613 /run/lvm/lvmpolld.socket
+2026-12-04T18:06:57.5349112Z unix 2615 @/org/kernel/linux/storage/multipathd
+2026-12-04T18:06:57.5349265Z unix 2618 /run/systemd/coredump
+2026-12-04T18:06:57.5349402Z unix 2621 /run/udev/control
+2026-12-04T18:06:57.5349530Z unix 3696 /run/systemd/fsck.progress
+2026-12-04T18:06:57.5349677Z unix 3702 /run/systemd/journal/stdout
+2026-12-04T18:06:57.5349829Z unix 5413 /run/systemd/resolve/io.systemd.Resolve
+2026-12-04T18:06:57.5350015Z unix 5414 /run/systemd/resolve/io.systemd.Resolve.Monitor
+2026-12-04T18:06:57.5350199Z unix 7052 /run/user/1001/gnupg/S.gpg-agent.ssh
+2026-12-04T18:06:57.5350365Z unix 7077 /run/containerd/containerd.sock.ttrpc
+2026-12-04T18:06:57.5350525Z unix 7159 /var/run/docker/metrics.sock
+2026-12-04T18:06:57.5350668Z unix 7980 /run/user/1001/systemd/private
+2026-12-04T18:06:57.5350833Z unix 7990 /run/user/1001/bus
+2026-12-04T18:06:57.5351075Z unix 7991 /run/user/1001/gnupg/S.dirmngr
+2026-12-04T18:06:57.5351279Z unix 7993 /run/user/1001/gnupg/S.gpg-agent.browser
+2026-12-04T18:06:57.5351446Z unix 7995 /run/user/1001/gnupg/S.gpg-agent.extra
+2026-12-04T18:06:57.5351607Z unix 7997 /run/user/1001/gnupg/S.gpg-agent
+2026-12-04T18:06:57.5351756Z unix 7999 /run/user/1001/gnupg/S.keyboxd
+2026-12-04T18:06:57.5351902Z unix 8001 /run/user/1001/pk-debconf-socket
+2026-12-04T18:06:57.5352068Z unix 8003 /run/user/1001/snapd-session-agent.socket
+2026-12-04T18:06:57.5352234Z unix 8016 /run/php/php8.3-fpm.sock
+2026-12-04T18:06:57.5352373Z unix 8405 /run/dbus/system_bus_socket
+2026-12-04T18:06:57.5352510Z unix 8407 /run/docker.sock
+2026-12-04T18:06:57.5352639Z unix 8409 @ISCSIADM_ABSTRACT_NAMESPACE
+2026-12-04T18:06:57.5352782Z unix 8410 /run/lxd-installer.socket
+2026-12-04T18:06:57.5352921Z unix 8412 /run/podman/podman.sock
+2026-12-04T18:06:57.5353055Z unix 8413 /run/snapd.socket
+2026-12-04T18:06:57.5353418Z unix 8414 /run/snapd-snap.socket
+2026-12-04T18:06:57.5353557Z unix 8419 /run/uuidd/request
+2026-12-04T18:06:57.5353691Z unix 9285 /run/containerd/containerd.sock
+2026-12-04T18:06:57.5583660Z ##[group]Run actions/setup-node@v4
+2026-12-04T18:06:57.5583824Z with:
+2026-12-04T18:06:57.5583931Z   node-version: 22
+2026-12-04T18:06:57.5584050Z   always-auth: false
+2026-12-04T18:06:57.5584162Z   check-latest: false
+2026-12-04T18:06:57.5585616Z   token: ***
+2026-12-04T18:06:57.5585721Z env:
+2026-12-04T18:06:57.5585826Z   FENVIX_HOME: /home/runner/fx
+2026-12-04T18:06:57.5585978Z   FENVIX_DOCKER_SOCKET: unix:///var/run/docker.sock
+2026-12-04T18:06:57.5594800Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS1zZXJ2aWNlcy55bWwiLCJqb2IiOiJzZXJ2aWNlcy1wb3N0Z3JlcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoiZG9ja2VyLXJ1bi1yZWRpcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoibm8tc2VydmljZSIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfV0=
+2026-12-04T18:06:57.5603786Z ##[endgroup]
+2026-12-04T18:06:57.6483476Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-04T18:06:57.6486188Z (node:2799) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T18:06:57.6486749Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T18:06:57.6487572Z ##[group]Environment details
+2026-12-04T18:06:57.9449088Z node: v22.23.5
+2026-12-04T18:06:57.9449456Z npm: 10.9.9
+2026-12-04T18:06:57.9449870Z yarn: 1.22.22
+2026-12-04T18:06:57.9450405Z ##[endgroup]
+2026-12-04T18:06:57.9577203Z ##[group]Run node --test nt/sum.test.js
+2026-12-04T18:06:57.9577390Z [36;1mnode --test nt/sum.test.js[0m
+2026-12-04T18:06:57.9583510Z shell: /home/runner/fx/bin/bash -e {0}
+2026-12-04T18:06:57.9583651Z env:
+2026-12-04T18:06:57.9583760Z   FENVIX_HOME: /home/runner/fx
+2026-12-04T18:06:57.9583911Z   FENVIX_DOCKER_SOCKET: unix:///var/run/docker.sock
+2026-12-04T18:06:57.9592655Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS1zZXJ2aWNlcy55bWwiLCJqb2IiOiJzZXJ2aWNlcy1wb3N0Z3JlcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoiZG9ja2VyLXJ1bi1yZWRpcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoibm8tc2VydmljZSIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfV0=
+2026-12-04T18:06:57.9601601Z ##[endgroup]
+2026-12-04T18:06:58.0215905Z [fenvix] services: listeners=0 containers=1 baseline=present
+2026-12-04T18:06:58.0216303Z [fenvix] the test step runs through the fenvix engine: fenvix-run node --runner node-test
+2026-12-04T18:06:58.0216796Z [probe] fenvix-run (stub) received FENVIX_JOB_SERVICES=1
+2026-12-04T18:06:58.0583479Z Post job cleanup.
+2026-12-04T18:06:58.1305051Z (node:2865) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T18:06:58.1305551Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T18:06:58.1695130Z Post job cleanup.
+2026-12-04T18:06:58.2214239Z [command]/usr/bin/git version
+2026-12-04T18:06:58.2245457Z git version 2.56.1
+2026-12-04T18:06:58.2275745Z Temporarily overriding HOME='/home/runner/work/_temp/12136187-ad35-4755-8c56-00d9c130960b' before making global git config changes
+2026-12-04T18:06:58.2276603Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T18:06:58.2277123Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T18:06:58.2300010Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T18:06:58.2326127Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T18:06:58.2548464Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T18:06:58.2584714Z http.https://github.com/.extraheader
+2026-12-04T18:06:58.2595156Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-04T18:06:58.2627824Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T18:06:58.2922342Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T18:06:58.2957851Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T18:06:58.3294573Z Print service container logs: d8a2780a573d4e8d9907181f48d27aa8_postgres16_c23f26
+2026-12-04T18:06:58.3297252Z ##[command]/usr/bin/docker logs --details 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:58.3399836Z  The files belonging to this database system will be owned by user "postgres".
+2026-12-04T18:06:58.3400083Z  This user must also own the server process.
+2026-12-04T18:06:58.3400238Z  
+2026-12-04T18:06:58.3400389Z  The database cluster will be initialized with locale "en_US.utf8".
+2026-12-04T18:06:58.3400617Z  The default database encoding has accordingly been set to "UTF8".
+2026-12-04T18:06:58.3401559Z  initdb: warning: enabling "trust" authentication for local connections
+2026-12-04T18:06:58.3402103Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+2026-12-04T18:06:58.3402634Z  2026-12-04 18:06:43.146 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-04T18:06:58.3403013Z  2026-12-04 18:06:43.146 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-04T18:06:58.3403406Z  2026-12-04 18:06:43.146 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-04T18:06:58.3403672Z  2026-12-04 18:06:43.147 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-04T18:06:58.3403957Z  2026-12-04 18:06:43.149 UTC [62] LOG:  database system was shut down at 2026-12-04 18:06:43 UTC
+2026-12-04T18:06:58.3404218Z  2026-12-04 18:06:43.151 UTC [1] LOG:  database system is ready to accept connections
+2026-12-04T18:06:58.3404446Z  2026-12-04 18:06:47.239 UTC [73] FATAL:  role "root" does not exist
+2026-12-04T18:06:58.3404648Z  2026-12-04 18:06:52.278 UTC [81] FATAL:  role "root" does not exist
+2026-12-04T18:06:58.3404844Z  2026-12-04 18:06:57.317 UTC [89] FATAL:  role "root" does not exist
+2026-12-04T18:06:58.3405053Z  The default text search configuration will be set to "english".
+2026-12-04T18:06:58.3405245Z  
+2026-12-04T18:06:58.3405352Z  Data page checksums are disabled.
+2026-12-04T18:06:58.3405481Z  
+2026-12-04T18:06:58.3405638Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
+2026-12-04T18:06:58.3405841Z  creating subdirectories ... ok
+2026-12-04T18:06:58.3406005Z  selecting dynamic shared memory implementation ... posix
+2026-12-04T18:06:58.3406186Z  selecting default max_connections ... 100
+2026-12-04T18:06:58.3406338Z  selecting default shared_buffers ... 128MB
+2026-12-04T18:06:58.3406487Z  selecting default time zone ... Etc/UTC
+2026-12-04T18:06:58.3406632Z  creating configuration files ... ok
+2026-12-04T18:06:58.3406772Z  running bootstrap script ... ok
+2026-12-04T18:06:58.3406928Z  performing post-bootstrap initialization ... ok
+2026-12-04T18:06:58.3407090Z  syncing data to disk ... ok
+2026-12-04T18:06:58.3407208Z  
+2026-12-04T18:06:58.3407297Z  
+2026-12-04T18:06:58.3407420Z  Success. You can now start the database server using:
+2026-12-04T18:06:58.3407761Z  
+2026-12-04T18:06:58.3407885Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
+2026-12-04T18:06:58.3408037Z  
+2026-12-04T18:06:58.3408357Z  waiting for server to start....2026-12-04 18:06:42.922 UTC [48] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-04T18:06:58.3408792Z  2026-12-04 18:06:42.922 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-04T18:06:58.3409079Z  2026-12-04 18:06:42.924 UTC [51] LOG:  database system was shut down at 2026-12-04 18:06:42 UTC
+2026-12-04T18:06:58.3409337Z  2026-12-04 18:06:42.929 UTC [48] LOG:  database system is ready to accept connections
+2026-12-04T18:06:58.3409527Z   done
+2026-12-04T18:06:58.3409628Z  server started
+2026-12-04T18:06:58.3409730Z  
+2026-12-04T18:06:58.3409896Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+2026-12-04T18:06:58.3410220Z  
+2026-12-04T18:06:58.3410354Z  2026-12-04 18:06:43.031 UTC [48] LOG:  received fast shutdown request
+2026-12-04T18:06:58.3410626Z  waiting for server to shut down....2026-12-04 18:06:43.032 UTC [48] LOG:  aborting any active transactions
+2026-12-04T18:06:58.3410978Z  2026-12-04 18:06:43.033 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-12-04T18:06:58.3411279Z  2026-12-04 18:06:43.034 UTC [49] LOG:  shutting down
+2026-12-04T18:06:58.3411494Z  2026-12-04 18:06:43.034 UTC [49] LOG:  checkpoint starting: shutdown immediate
+2026-12-04T18:06:58.3412024Z  2026-12-04 18:06:43.036 UTC [49] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.003 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1504858, redo lsn=0/1504858
+2026-12-04T18:06:58.3412535Z  2026-12-04 18:06:43.039 UTC [48] LOG:  database system is shut down
+2026-12-04T18:06:58.3412706Z   done
+2026-12-04T18:06:58.3412804Z  server stopped
+2026-12-04T18:06:58.3412908Z  
+2026-12-04T18:06:58.3413031Z  PostgreSQL init process complete; ready for start up.
+2026-12-04T18:06:58.3413296Z  
+2026-12-04T18:06:58.3418768Z Stop and remove container: d8a2780a573d4e8d9907181f48d27aa8_postgres16_c23f26
+2026-12-04T18:06:58.3421529Z ##[command]/usr/bin/docker rm --force 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:58.4805187Z 3443682b46e7be8a025e779c69923890523fb83a60850427b4718e4452db1079
+2026-12-04T18:06:58.4832447Z Remove container network: github_network_ba5569108924471a9e803eb33a9067e7
+2026-12-04T18:06:58.4835383Z ##[command]/usr/bin/docker network rm github_network_ba5569108924471a9e803eb33a9067e7
+2026-12-04T18:06:58.5652978Z github_network_ba5569108924471a9e803eb33a9067e7
+2026-12-04T18:06:58.5705994Z Cleaning up orphan processes
+2026-12-04T18:06:58.5954980Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -280,3 +280,37 @@ For postgres, the listener on 5432 was already up when the hosted runner's basel
 **Not done here:**
 - D0 opens on the machine once `FENVIX_ENGINE_CLI_COMMIT` (the image's engine pin) includes C2 (e84c4d5c1 or later). Moving the pin is not this block's change.
 - The engine's acceptance of a declared service job (its gate) belongs to the exam's branch, not to this block.
+
+### Amendment 1, code review round 1: R1-1 (new-brain `review-block-d-amendment1-code-round-1.md`)
+
+The review read 4b2010e. The fixed patch it asks for was already on the branch from the coordinator's 17:38 update, in 85c80ed (tests red at 274c463):
+- `fenvix-step decide` reads the installed `$FENVIX_HOME/bin/fenvix-run` (the same file `audited_nodes` reads) and prints `fx_signal_ok=1` when it has `def service_job_exempt(`, else `0`;
+- `fenvix-bash` exports `FENVIX_JOB_SERVICES` only with `fx_signal_ok=1` and a count ≥ 1, and otherwise unsets it;
+- the log line is unchanged.
+
+Done in 9ca7b9b: `FENVIX_SIGNAL_ON` removed from the last test and from the report. `grep -rn FENVIX_SIGNAL_ON` over `infra`, `github-app` and this report finds nothing; the probe repository's `machine-signal.sh` no longer sets it (7c848dd).
+
+**The D2 tests the review lists** (`hookup-wrapper.test.ts`):
+- stub with the marker plus a new listener: exported ("D0: a fenvix-run with the marker gives the variable");
+- stub without the marker: not exported, and an inherited value is unset ("D0: a fenvix-run without the marker ...");
+- the learned flag with the marker: exported ("D1b/D2: the learned flag at launch ...": the stub carries the marker by default);
+- the existing D0 checks stay (`judge 0` → `stand`; `conclusionOf` → `success`).
+
+Infra 217/217, with the real-engine case. MEASURED.
+
+**End to end with the real engine** (optional in the review; done). Setup: new-brain `fixtures/block-d-amendment1-e2e`; the wrapper, matcher, snapshot and hook files at 9ca7b9b; `fenvix-run` and detjs from fenvix-engine-cli `claude/exam-machine` e84c4d5c1, built here (`cargo build -p detpy-node --release`); Node 22.23.5. Results, MEASURED:
+- **"move 0 true"** (the case the review asks for): `[fenvix] services: listeners=1 containers=0 baseline=present`, then `tests 4, ... failed 0, flaky 0, not proven 0; exit 0`, and STEP EXIT 0. There is no safe run; the result stands. The engine's trace header has `service_job: 1`, so `FENVIX_JOB_SERVICES` reached it, and `undeclared_service: []`.
+- "move 0 false", "side-by-side 0 false" and "side-by-side 0 true" give the same: not proven 0, exit 0, no safe run. The fixture's second argument (`FENVIX_SIGNAL_ON`) no longer has any effect; the engine's marker decides.
+- This container has no Docker daemon, so `docker ps` on the rootless socket fails, which counts as a failed read and also sets the signal. The listener alone already gives 1.
+
+**The probe again, with the marker gate** (`fenvix-hookup-test` 7c848dd, `probe-services`, run 47394163113, pinned to 9ca7b9b, the stub `fenvix-run` carrying the marker, no `FENVIX_SIGNAL_ON`):
+
+| Job | Log line | The engine (stub) received |
+|---|---|---|
+| `services: postgres` | `listeners=0 containers=1 baseline=present` | `FENVIX_JOB_SERVICES=1` |
+| `docker run -d redis` | `listeners=1 containers=1 baseline=present` | `FENVIX_JOB_SERVICES=2` |
+| no service | `listeners=0 containers=0 baseline=present` | unset |
+
+The logs are in `docs/hookup-build/probe-logs-d3-r1/`.
+
+R1-2 (side by side with no `summary.json`) is left for later, as asked.
