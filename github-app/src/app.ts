@@ -146,13 +146,14 @@ export async function buildApp(deps: Deps): Promise<App> {
         return fail(reply, 422, "bad_summary", "A summary, or engineNotUsed (one line starting \"engine not used: \", at most 300 characters), is required.");
       }
       return handOff(req, reply, { kind: "summary", repositoryId: scope.repositoryId, runId, runAttempt, runnerName: scope.runnerName, receiptsUrl, summary: null,
-        engineNotUsed: b.engineNotUsed, ...(b.switchOff === true ? { switchOff: true } : {}) });
+        engineNotUsed: b.engineNotUsed, ...(b.switchOff === true ? { switchOff: true } : {}), ...(b.jobServices === true ? { jobServices: true } : {}) });
     }
     try { parseSummary(b?.summary); } catch (e) {
       return fail(reply, 422, "bad_summary", e instanceof SummaryError ? e.message : "The summary could not be read.");
     }
     const summary = trimSummary(b!.summary as Record<string, unknown>);
-    return handOff(req, reply, { kind: "summary", repositoryId: scope.repositoryId, runId, runAttempt, runnerName: scope.runnerName, receiptsUrl, summary });
+    return handOff(req, reply, { kind: "summary", repositoryId: scope.repositoryId, runId, runAttempt, runnerName: scope.runnerName, receiptsUrl, summary,
+      ...(b!.jobServices === true ? { jobServices: true } : {}) });
   });
 
   // ---------------------------------------------------------------- our runners: progress, results, explorations

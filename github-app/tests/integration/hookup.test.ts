@@ -65,7 +65,7 @@ describe("the hookup: test steps to the machine, engine not used back to the com
     h.gh.addRun("acme/shop", 9501, { event: "push", headSha: sha, headBranch: "main", message: "x" });
     await h.send("workflow_job", workflowJob("queued", { id: 951, runId: 9501, sha, branch: "main" }));
     assert.equal(launcher.launches.length, 1);
-    assert.deepEqual(decodeTestSteps(launcher.launches[0]!.testSteps!), [{ repository: "acme/shop", workflow: ".github/workflows/ci.yml", job: "test", command: "npx vitest run", runner: "vitest", args: ["run"], reason: null, wd: "", path: "move", switch_on: false }]);
+    assert.deepEqual(decodeTestSteps(launcher.launches[0]!.testSteps!), [{ repository: "acme/shop", workflow: ".github/workflows/ci.yml", job: "test", command: "npx vitest run", runner: "vitest", args: ["run"], reason: null, wd: "", path: "move", switch_on: false, job_services: false }]);
     // Set by hand (the exam, D-8; block G sets it in production).
     await admin.query("update gh_repositories set parallel_switch_on = true where repository_id = $1", [REPOS.shop.id]);
     h.gh.addRun("acme/shop", 9502, { event: "push", headSha: sha, headBranch: "main", message: "x" });

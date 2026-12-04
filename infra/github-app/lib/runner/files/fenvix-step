@@ -3,7 +3,8 @@
 
     fenvix-step decide <script file>   prints shell assignments for the wrapper: fx_action=engine|plain and, for the
                                        engine, fx_run, fx_runner, fx_project, fx_gate, fx_args
-    fenvix-step judge <engine exit>    after the engine on a gating run: prints stand or plain (D-8)
+    fenvix-step judge <engine exit> [<gate 1|0>]   after the engine: prints stand or plain (D-8; S1 on both paths)
+    fenvix-step safe-ran <exit>        side by side: the safe run's exit into summary.json (S1)
     fenvix-step exec-bash <argv0> <has SHELLOPTS> <SHELLOPTS> <has BASHOPTS> <BASHOPTS> <args...>
                                        /usr/bin/bash with the caller's own SHELLOPTS/BASHOPTS (the wrapper's -p hides them)
 
@@ -123,30 +124,75 @@ def decide(script):
         write_not_used("parallel not switched on")
         return plain()
     q = shlex.quote
-    print(f"fx_action=engine fx_run={q(fenvix_run)} fx_runner={q(s['runner'])} fx_project={q(here)} fx_gate={1 if gate else 0}")
+    print(f"fx_action=engine fx_run={q(fenvix_run)} fx_runner={q(s['runner'])} fx_project={q(here)} fx_gate={1 if gate else 0}"
+          f" fx_job_services={1 if s.get('job_services') is True else 0}")
     print("fx_args=(" + " ".join(q(a) for a in s["args"]) + ")")
     return 0
 
 
-def judge(code):
-    """D-8 on a gating run: 0 stands; 1 with a failed test in summary.json stands; anything else is incomplete."""
+def judge(code, gate):
+    """After the engine (D-8; amendment 1 S1, C12). 0 stands; 1 with a failed test in summary.json stands (a real
+    engine red). Anything else is incomplete: the step runs again as written ("plain"), on both paths.
+    - The engine's "not proven: undeclared service" (summary status.undeclared_service, D1b): `job-services` is written
+      (the App learns the repository's services); the switch is never turned off for it.
+    - Move path (gate): summary.json goes aside, the reason is written, and for any other cause `switch-off`.
+    - Side by side: summary.json stays; `safe-run.pending` holds the engine's exit and the cause until `safe-ran`
+      adds the safe run's exit to it. No `switch-off`: the switch belongs to the move path."""
     d = out_dir()
+    os.makedirs(d, exist_ok=True)
     summary = os.path.join(d, "summary.json")
-    failed = []
+    s = None
     try:
         with open(summary, encoding="utf-8") as f:
-            failed = json.load(f).get("failed") or []
-    except (OSError, ValueError, AttributeError):
+            s = json.load(f)
+    except (OSError, ValueError):
         pass
+    s = s if isinstance(s, dict) else None
+    failed = (s or {}).get("failed") or []
     if code == 0 or (code == 1 and failed):
         print("stand")
         return 0
-    if os.path.exists(summary):
-        os.replace(summary, os.path.join(d, "summary.incomplete.json"))
-    write_not_used(f"the engine's verdict was incomplete (exit {code}{', no failed test' if code == 1 else ''}); "
-                   "the step ran again as written; parallel switched off")
-    open(os.path.join(d, "switch-off"), "w").close()
+    status = (s or {}).get("status")
+    undeclared = isinstance(status, dict) and status.get("undeclared_service") is True
+    if undeclared:
+        open(os.path.join(d, "job-services"), "w").close()
+    cause = "undeclared service" if undeclared else ((s or {}).get("provable_absent") or f"exit {code}")
+    what = f"the engine's verdict was incomplete (exit {code}{', no failed test' if code == 1 else ''})"
+    if gate:
+        if os.path.exists(summary):
+            os.replace(summary, os.path.join(d, "summary.incomplete.json"))
+        if undeclared:
+            write_not_used("not proven: undeclared service; the step ran again as written; "
+                           "the job's services are declared from the next run")
+        else:
+            write_not_used(f"{what}; the step ran again as written; parallel switched off")
+            open(os.path.join(d, "switch-off"), "w").close()
+    elif s is not None:
+        with open(os.path.join(d, "safe-run.pending"), "w", encoding="utf-8") as f:
+            json.dump({"engine_exit": code, "cause": str(cause)[:300]}, f)
+    else:
+        write_not_used(f"{what}; the step ran again as written")
     print("plain")
+    return 0
+
+
+def safe_ran(code):
+    """Side by side (S1): the safe run's exit goes into summary.json as `safe_run` {exit, engine_exit, cause}; the App
+    takes the result from it (render.ts conclusionOf)."""
+    d = out_dir()
+    try:
+        with open(os.path.join(d, "safe-run.pending"), encoding="utf-8") as f:
+            pending = json.load(f)
+        with open(os.path.join(d, "summary.json"), encoding="utf-8") as f:
+            s = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    s["safe_run"] = {"exit": code, "engine_exit": pending.get("engine_exit"), "cause": pending.get("cause")}
+    tmp = os.path.join(d, ".summary.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=1)
+    os.replace(tmp, os.path.join(d, "summary.json"))
+    os.remove(os.path.join(d, "safe-run.pending"))
     return 0
 
 
@@ -170,8 +216,10 @@ def main(argv):
         return exec_bash(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7:])
     if len(argv) == 3 and argv[1] == "decide":
         return decide(argv[2])
-    if len(argv) == 3 and argv[1] == "judge" and argv[2].isdigit():
-        return judge(int(argv[2]))
+    if len(argv) in (3, 4) and argv[1] == "judge" and argv[2].isdigit():
+        return judge(int(argv[2]), len(argv) == 3 or argv[3] == "1")
+    if len(argv) == 3 and argv[1] == "safe-ran" and argv[2].isdigit():
+        return safe_ran(int(argv[2]))
     print("usage: fenvix-step decide <script> | judge <exit>", file=sys.stderr)
     return 2
 

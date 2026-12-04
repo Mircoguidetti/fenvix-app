@@ -14,6 +14,8 @@ env = None
 if os.path.isfile(path):
     with open(path, encoding="utf-8") as f:
         env = {"summary": json.load(f)}
+    if os.path.exists(os.path.join(d, "job-services")):
+        env["jobServices"] = True   # amendment 1, D1b: the engine's guard saw an undeclared service
 else:
     reason = None
     try:
@@ -37,6 +39,8 @@ else:
     if reason is None or not reason.startswith("engine not used: "):
         print("fenvix: no summary.json for this job"); sys.exit(0)
     env = {"engineNotUsed": reason[:300], "switchOff": os.path.exists(os.path.join(d, "switch-off"))}
+    if os.path.exists(os.path.join(d, "job-services")):
+        env["jobServices"] = True
     print(f"fenvix: {reason}")
 ids = {k: os.environ.get(v, "") for k, v in (("repositoryId", "GITHUB_REPOSITORY_ID"), ("runId", "GITHUB_RUN_ID"), ("runAttempt", "GITHUB_RUN_ATTEMPT"))}
 if not all(v.isdigit() for v in ids.values()):

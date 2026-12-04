@@ -23,6 +23,8 @@ export type Work =
     engineNotUsed?: string;
     /** The machine's wrapper turned the repository's parallel switch off (D-8, an incomplete verdict). */
     switchOff?: boolean;
+    /** The engine's guard saw an undeclared service (amendment 1, D1b): the repository's job_services flag is learned. */
+    jobServices?: boolean;
   }
   /** POST /v1/runner/results: one chunk of a job's per-test results (checked against RunnerResults). */
   | { kind: "results"; repositoryId: number; runId: number; runAttempt: number; runnerName: string; results: RunnerResults; attemptBound?: boolean }
@@ -70,7 +72,8 @@ export async function runWork(service: GitHubService, w: Work, o: { deadline?: n
   if (w.kind === "summary") {
     const { repositoryId, runId, runAttempt, runnerName, receiptsUrl, summary } = w;
     await service.receiveSummary({ repositoryId, runId, runAttempt, runnerName, receiptsUrl, summary,
-      ...(w.engineNotUsed !== undefined ? { engineNotUsed: w.engineNotUsed } : {}), ...(w.switchOff ? { switchOff: true } : {}) });
+      ...(w.engineNotUsed !== undefined ? { engineNotUsed: w.engineNotUsed } : {}), ...(w.switchOff ? { switchOff: true } : {}),
+      ...(w.jobServices ? { jobServices: true } : {}) });
     return;
   }
   if (w.kind === "results") {
@@ -126,6 +129,7 @@ export function parseWork(v: unknown): Work {
       kind: "summary", repositoryId: o.repositoryId as number, runId: o.runId as number, runAttempt: o.runAttempt as number,
       runnerName: o.runnerName, receiptsUrl: o.receiptsUrl as string | null, summary: o.summary as Record<string, unknown> | null,
       ...(isEngineNotUsed(o.engineNotUsed) ? { engineNotUsed: o.engineNotUsed } : {}), ...(o.switchOff === true ? { switchOff: true } : {}),
+      ...(o.jobServices === true ? { jobServices: true } : {}),
     };
   }
   if (o?.kind === "results" && posInt(o.repositoryId) && posInt(o.runId) && posInt(o.runAttempt) && typeof o.runnerName === "string" && isObj(o.results)) {

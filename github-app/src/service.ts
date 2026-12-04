@@ -109,6 +109,8 @@ interface RepoRow {
   test_steps?: TestStepRecord[] | null;
   /** D-8: the move path runs the engine only when this is on (set by block G's onboarding check; off by default). */
   parallel_switch_on?: boolean;
+  /** Amendment 1, D1b: learned when the engine's guard saw an undeclared service; the wrapper then declares them. */
+  job_services?: boolean;
 }
 
 /** A runner's summary row: no summary when the machine said "engine not used" (block D). */
@@ -434,7 +436,7 @@ export class GitHubService {
    */
   private async machineTestSteps(repositoryId: number, fullName: string): Promise<{ testSteps?: string }> {
     const r = await this.repo(repositoryId);
-    return r?.test_steps?.length ? { testSteps: encodeTestSteps(fullName, r.test_steps, r.parallel_switch_on === true) } : {};
+    return r?.test_steps?.length ? { testSteps: encodeTestSteps(fullName, r.test_steps, r.parallel_switch_on === true, r.job_services === true) } : {};
   }
 
   private async repo(repositoryId: number): Promise<RepoRow | undefined> {
@@ -1145,7 +1147,7 @@ export class GitHubService {
 
   // ---------------------------------------------------------------- run summaries from our runners
 
-  async receiveSummary(o: { repositoryId: number; runId: number; runAttempt: number; runnerName: string; receiptsUrl: string | null; summary: Record<string, unknown> | null; engineNotUsed?: string; switchOff?: boolean }): Promise<void> {
+  async receiveSummary(o: { repositoryId: number; runId: number; runAttempt: number; runnerName: string; receiptsUrl: string | null; summary: Record<string, unknown> | null; engineNotUsed?: string; switchOff?: boolean; jobServices?: boolean }): Promise<void> {
     // Block D: a machine whose test step ran as written sends no summary but "engine not used: <reason>" (D-4, D-11).
     await this.db.q(
       `insert into gh_run_summaries (repository_id, run_id, run_attempt, runner_name, summary, receipts_url, engine_not_used) values ($1, $2, $3, $4, $5, $6, $7)
@@ -1154,6 +1156,13 @@ export class GitHubService {
       [o.repositoryId, o.runId, o.runAttempt, o.runnerName, o.summary === null ? null : JSON.stringify(o.summary), o.receiptsUrl, o.summary === null ? o.engineNotUsed ?? null : null]);
     // D-8: an incomplete verdict on a gating run turns the repository's parallel switch off (the onboarding check of
     // block G turns it on again). A job can only turn its own repository's switch off (the credential names it).
+    // Amendment 1, D1b: the engine's guard saw a service the job did not declare. That is the repository's property,
+    // not a doubt about the engine: its job_services flag is learned (every launch carries it) and the parallel switch
+    // is left as it is. A job can only set its own repository's flag (the credential names it); it costs speed only.
+    if (o.jobServices) {
+      const set = await this.db.q("update gh_repositories set job_services = true where repository_id = $1 and not job_services returning repository_id", [o.repositoryId]);
+      if (set.length) this.log.info({ repositoryId: o.repositoryId, runId: o.runId }, "job services learned: the engine saw an undeclared service");
+    }
     if (o.switchOff) {
       const off = await this.db.q("update gh_repositories set parallel_switch_on = false where repository_id = $1 and parallel_switch_on returning repository_id", [o.repositoryId]);
       if (off.length) this.log.warn({ repositoryId: o.repositoryId, runId: o.runId }, "parallel switched off: the engine's verdict was incomplete on a gating run");

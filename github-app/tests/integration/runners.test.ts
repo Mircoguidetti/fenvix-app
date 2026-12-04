@@ -53,7 +53,7 @@ describe("one machine per job: workflow_job.queued starts a runner machine", () 
     // Block D (D-10): the repository's recorded test step travels too; acme/shop's is pytest, recorded as not run by
     // the engine (only Vitest and node:test are), so the machine's wrapper says "engine not used" with this reason.
     assert.deepEqual(decodeTestSteps(l.testSteps!), [{ repository: "acme/shop", workflow: ".github/workflows/ci.yml", job: "test", command: "python -m pytest -q", runner: null, args: null,
-      reason: "not one of the recognized forms (npx vitest run, npx vitest --run, node --test)", wd: "", path: "move", switch_on: false }]);
+      reason: "not one of the recognized forms (npx vitest run, npx vitest --run, node --test)", wd: "", path: "move", switch_on: false, job_services: false }]);
     assert.deepEqual({ ...l, jitConfig: "", summaryToken: "", testSteps: "" }, { jobId: 901, runId: 9301, repositoryId: REPOS.shop.id, repositoryFullName: "acme/shop", installationId: INSTALLATION_ID, runnerName: "fenvix-j901", jitConfig: "", cacheAccess: "write", summaryToken: "", testSteps: "", region: "us", mode: "shadow" });
     // The region and the mode the machine gets are recorded on the job: the run's mode is this one (review R-016 F4).
     assert.deepEqual((await admin.query("select region, mode from gh_jobs where job_id = 901")).rows[0], { region: "us", mode: "shadow" });

@@ -41,6 +41,8 @@ def send(path):
         body["switchOff"] = env.get("switchOff") is True
     else:
         return 400, "malformed spool file"
+    if env.get("jobServices") is True:
+        body["jobServices"] = True  # amendment 1, D1b
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
                                  headers={"content-type": "application/json", "authorization": f"Bearer {token()}",
                                           "user-agent": "fenvix-summary-poster"})

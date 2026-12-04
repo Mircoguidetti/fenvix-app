@@ -75,6 +75,12 @@ export interface RunSummary {
    * engine does not prove. `proven + not_proven` of a proof should equal this.
    */
   ranExecuted: number;
+  /**
+   * Side by side (block D amendment 1, S1, C12): the engine's verdict was incomplete, so the step ran again as written;
+   * the result is that run's (`exit` 0 green, anything else red). The engine's not-proven count and `cause` are
+   * information. Null: no safe run (or a malformed one, which is then never green: the engine's own fields decide).
+   */
+  safeRun: { exit: number; engineExit: number | null; cause: string | null } | null;
 }
 
 export class SummaryError extends Error {}
@@ -265,7 +271,16 @@ export function parseSummary(raw: unknown): RunSummary {
     notProven: np.n,
     notProvenReason: np.reason,
     ranExecuted,
+    safeRun: parseSafeRun(o.safe_run),
   };
+}
+
+function parseSafeRun(v: unknown): RunSummary["safeRun"] {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.exit !== "number" || !Number.isInteger(o.exit) || o.exit < 0 || o.exit > 255) return null;
+  const engineExit = typeof o.engine_exit === "number" && Number.isInteger(o.engine_exit) ? o.engine_exit : null;
+  return { exit: o.exit, engineExit, cause: str(o.cause, 300) };
 }
 
 /** The summary's proof as ci_runs.proof stores it: the contract's RunProof (camelCase, milliseconds). */

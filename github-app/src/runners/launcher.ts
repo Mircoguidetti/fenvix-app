@@ -56,14 +56,15 @@ export interface RunnerLaunch {
 }
 
 /** One entry of FENVIX_TEST_STEPS_B64: the recorded step, its repository and the repository's parallel switch (D-8). */
-export type MachineTestStep = TestStepRecord & { repository: string; switch_on: boolean };
+export type MachineTestStep = TestStepRecord & { repository: string; switch_on: boolean; job_services: boolean };
 
 /**
  * FENVIX_TEST_STEPS_B64 (D-10): base64 of the JSON list (the env file refuses spaces, SAFE). The wrapper on the machine
  * (infra/github-app/lib/runner/files/fenvix-step) reads it.
  */
-export function encodeTestSteps(repository: string, steps: TestStepRecord[], switchOn: boolean): string {
-  const list: MachineTestStep[] = steps.map((s) => ({ ...s, repository, switch_on: switchOn }));
+export function encodeTestSteps(repository: string, steps: TestStepRecord[], switchOn: boolean, jobServices = false): string {
+  // job_services (amendment 1, D1b): the repository's learned flag; the wrapper then declares the job's services.
+  const list: MachineTestStep[] = steps.map((s) => ({ ...s, repository, switch_on: switchOn, job_services: jobServices }));
   return Buffer.from(JSON.stringify(list), "utf8").toString("base64");
 }
 

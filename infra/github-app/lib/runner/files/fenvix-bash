@@ -34,21 +34,52 @@ if [ -z "$fx_form" ] || [ "${GITHUB_ACTIONS:-}" != true ] || [ -z "${FENVIX_TEST
 fi
 
 fx_step="$(fx_dir)/fenvix-step"
-fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=()
+fx_action=plain fx_run="" fx_runner="" fx_project="" fx_gate=0 fx_args=() fx_job_services=0
 # The matcher prints shell assignments (shlex-quoted); any failure of it runs the step as written.
 fx_decision="$(/usr/bin/python3 -I "$fx_step" decide "$fx_form" 2>/dev/null)" && eval "$fx_decision"
 if [ "$fx_action" != engine ]; then
   fx_bash "$fx_a0" "$@"
 fi
 
+# Amendment 1, D1: the services signal. What listens now and did not at job start (the job-started hook's baseline),
+# plus the running containers, is the job's: FENVIX_JOB_SERVICES=<count> for the engine. A failed read, or no
+# baseline, sets it; the learned flag (D1b, job_services at launch) sets it; nothing found unsets it, so a workflow
+# env: cannot pass one through. D0: exported only with FENVIX_SIGNAL_ON=1 (off until the engine accepts a declared
+# service job); the line is logged either way.
+fx_signal() {
+  local base="$RUNNER_TEMP/fenvix-listeners.base" now ids h new=0 containers=0 failed=0 baseline=present
+  [ -f "$base" ] || { baseline=missing; failed=1; }
+  if now="$("$(fx_dir)/fenvix-listeners" 2>/dev/null)"; then
+    if [ "$baseline" = present ]; then new="$(LC_ALL=C comm -13 "$base" <(printf '%s\n' "$now") | grep -c .)"; fi
+  else
+    failed=1
+  fi
+  local hosts=("${FENVIX_DOCKER_SOCKET:-unix:///run/fenvix-docker/docker.sock}")
+  if [ -n "${DOCKER_HOST:-}" ] && [ "$DOCKER_HOST" != "${hosts[0]}" ]; then hosts+=("$DOCKER_HOST"); fi
+  for h in "${hosts[@]}"; do
+    if ids="$(timeout 5 docker -H "$h" ps -q 2>/dev/null)"; then
+      containers=$((containers + $(printf '%s' "$ids" | grep -c .)))
+    else
+      failed=1
+    fi
+  done
+  local count=$((new + containers))
+  if [ "$count" -lt 1 ] && { [ "$failed" = 1 ] || [ "$fx_job_services" = 1 ]; }; then count=1; fi
+  echo "[fenvix] services: listeners=$new containers=$containers baseline=$baseline"
+  if [ "${FENVIX_SIGNAL_ON:-}" = 1 ] && [ "$count" -ge 1 ]; then export FENVIX_JOB_SERVICES="$count"; else unset FENVIX_JOB_SERVICES; fi
+}
+fx_signal
+
 echo "[fenvix] the test step runs through the fenvix engine: fenvix-run node --runner $fx_runner"
 "$fx_run" node --project "$fx_project" --runner "$fx_runner" --key "$GITHUB_REPOSITORY" -- "${fx_args[@]}"
 fx_code=$?
-# D-8: side by side (no gate) the engine's exit stands. On the move path an incomplete verdict (exit 2, or exit 1 with
-# no failed test) runs the step once more as written; that run's exit is the job's.
-if [ "$fx_gate" = 1 ] && [ "$(/usr/bin/python3 -I "$fx_step" judge "$fx_code" 2>/dev/null || echo plain)" = plain ]; then
+# D-8 and amendment 1 S1 (C12): an incomplete verdict (exit 2, or exit 1 with no failed test) runs the step once more
+# as written, on both paths; that run's exit is the step's. A real engine red (exit 1 with a failed test) stands.
+if [ "$(/usr/bin/python3 -I "$fx_step" judge "$fx_code" "$fx_gate" 2>/dev/null || echo plain)" = plain ]; then
   echo "[fenvix] the engine's verdict was incomplete (exit $fx_code): the step runs again as written"
-  ( fx_bash "$fx_a0" "$@" )
-  exit $?
+  ( unset FENVIX_JOB_SERVICES; fx_bash "$fx_a0" "$@" )
+  fx_safe=$?
+  [ "$fx_gate" = 1 ] || /usr/bin/python3 -I "$fx_step" safe-ran "$fx_safe" 2>/dev/null || true
+  exit "$fx_safe"
 fi
 exit "$fx_code"

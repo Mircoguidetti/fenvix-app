@@ -57,6 +57,9 @@ export function conclusionOf(s: RunSummary | null, jobConclusion: string | null,
   if (jobConclusion === "cancelled" || jobConclusion === "skipped") return "cancelled";
   if (!s && summaryUnreadable) return "failure";
   if (!s) return jobConclusion === "success" ? "neutral" : "failure";
+  // Side by side, the engine's verdict was incomplete: the step ran as written, and that run is the result (C12). A
+  // failed safe run is red, never green.
+  if (s.safeRun) return s.safeRun.exit === 0 ? "success" : "failure";
   // A test not proven identical to the serial run is never a green check, even with exit 0.
   if (s.failed.length || s.flaky.length || s.exit !== 0 || s.notProven > 0) return "failure";  // exit null: unknown, never green
   return "success";
@@ -65,6 +68,10 @@ export function conclusionOf(s: RunSummary | null, jobConclusion: string | null,
 export function title(s: RunSummary | null, c: Conclusion, summaryUnreadable = false): string {
   if (!s && summaryUnreadable && c !== "cancelled") return "Not proven: the runner's summary could not be read";
   if (!s) return c === "cancelled" ? "Cancelled before the tests reported" : "No fenvix summary: the job ended before the tests reported";
+  if (s.safeRun) {
+    const cause = s.safeRun.cause ? ` (${s.safeRun.cause})` : "";
+    return `ran as written: ${s.safeRun.exit === 0 ? "passed" : "failed"} · ${n(Math.max(1, s.notProven))} not proven by the engine${cause}`;
+  }
   const parts = [`${n(s.reusedWithProof)} of ${n(s.tests)} tests skipped with proof`, `${minutes(s.testSecondsSaved)} saved`];
   const fails = s.failed.length + s.flaky.length;
   if (fails > 0) parts.push(`${n(fails)} failed${s.flaky.length ? ` (${n(s.flaky.length)} flaky, reproducible)` : ""}`);

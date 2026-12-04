@@ -229,8 +229,8 @@ describe("the list on the machine (D-10)", () => {
     // switch is missing; no_claim=-.
     const b64 = encodeTestSteps("acme/shop", steps, false);
     assert.match(b64, /^[A-Za-z0-9+/=]+$/);
-    assert.deepEqual(JSON.parse(Buffer.from(b64, "base64").toString("utf8")), [{ ...steps[0], repository: "acme/shop", switch_on: false }]);
-    assert.deepEqual(decodeTestSteps(b64), [{ ...steps[0], repository: "acme/shop", switch_on: false }]);
+    assert.deepEqual(JSON.parse(Buffer.from(b64, "base64").toString("utf8")), [{ ...steps[0], repository: "acme/shop", switch_on: false, job_services: false }]);
+    assert.deepEqual(decodeTestSteps(b64), [{ ...steps[0], repository: "acme/shop", switch_on: false, job_services: false }]);
     const ud = jobUserData({ jobId: 1, runId: 2, repositoryId: 3, repositoryFullName: "acme/shop", installationId: 4, runnerName: "fenvix-j1", jitConfig: "abc=", cacheAccess: "read", testSteps: b64 }, {});
     assert.ok(ud.split("\n").includes(`FENVIX_TEST_STEPS_B64=${b64}`), ud);
     const none = jobUserData({ jobId: 1, runId: 2, repositoryId: 3, repositoryFullName: "acme/shop", installationId: 4, runnerName: "fenvix-j1", jitConfig: "abc=", cacheAccess: "read" }, {});

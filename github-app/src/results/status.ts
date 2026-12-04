@@ -9,10 +9,12 @@ import type { RunSummary } from "./summary.ts";
 
 export type FinishedStatus = "passed" | "failed" | "cancelled" | "not_proven";
 
-export function runStatus(jobConclusion: string | null, summary: Pick<RunSummary, "failed" | "flaky" | "notProven" | "exit"> | null, o: { summaryUnreadable?: boolean } = {}): FinishedStatus {
+export function runStatus(jobConclusion: string | null, summary: Pick<RunSummary, "failed" | "flaky" | "notProven" | "exit"> & { safeRun?: RunSummary["safeRun"] } | null, o: { summaryUnreadable?: boolean } = {}): FinishedStatus {
   if (jobConclusion === "cancelled") return "cancelled";
   if (!summary && o.summaryUnreadable) return "not_proven";
   if (!summary) return jobConclusion === "success" ? "passed" : "failed";
+  // Side by side, an incomplete engine verdict: the step ran as written and that run is the result (amendment 1, S1).
+  if (summary.safeRun) return summary.safeRun.exit === 0 ? "passed" : "failed";
   if (summary.failed.length || summary.flaky.length) return "failed";
   if (summary.notProven > 0) return "not_proven";
   if (summary.exit === null) return "not_proven";

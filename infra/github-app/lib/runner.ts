@@ -41,6 +41,8 @@ export const HOOKUP_FILES: [string, string, string][] = [
   // HostContext.cs:812-834; amendment 1, D1a): both hooks are installed and wired as .sh.
   ["fenvix-job-started.sh", "/opt/fenvix/bin/fenvix-job-started.sh", "0755"],
   ["fenvix-job-completed.sh", "/opt/fenvix/bin/fenvix-job-completed.sh", "0755"],
+  // amendment 1, D1: the listening-socket snapshot both the job-started hook and fenvix-bash take
+  ["fenvix-listeners", "/opt/fenvix/bin/fenvix-listeners", "0755"],
   ["fenvix-bash", "/opt/fenvix/bin/fenvix-bash", "0755"],
   ["fenvix-step", "/opt/fenvix/bin/fenvix-step", "0755"],
   ["fenvix-dockerd.service", "/etc/systemd/system/fenvix-dockerd.service", "0644"],

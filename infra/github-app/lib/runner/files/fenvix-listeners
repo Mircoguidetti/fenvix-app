@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# fenvix-listeners: the machine's listening sockets, one line per socket ("<kind> <inode> <address>"), sorted; block D
+# amendment 1, D1 (new-brain main-eng-review-runner-services-signal-20261204.md, "Decision as patched"). Called by the
+# job-started hook (the baseline) and by fenvix-bash before the engine starts (the diff). It reads:
+#   TCP listeners (state 0A) from net/tcp, and net/tcp6 when present;
+#   unconnected bound UDP sockets (state 07, remote all zeros) from net/udp, and net/udp6 when present;
+#   Unix listeners (flag 00010000) from net/unix.
+# Exit 2 when net/tcp, net/udp or net/unix cannot be read (a failed read); a missing tcp6 or udp6 is not one.
+# FENVIX_PROC_ROOT replaces /proc (the tests' fixture roots).
+P="${FENVIX_PROC_ROOT:-/proc}/net"
+for f in tcp udp unix; do [ -r "$P/$f" ] || { echo "fenvix-listeners: $P/$f cannot be read" >&2; exit 2; }; done
+tcp=("$P/tcp"); [ -r "$P/tcp6" ] && tcp+=("$P/tcp6")
+udp=("$P/udp"); [ -r "$P/udp6" ] && udp+=("$P/udp6")
+{
+  awk 'FNR > 1 && $4 == "0A" { print "tcp", $10, $2 }' "${tcp[@]}" || exit 2
+  awk 'FNR > 1 && $4 == "07" && $3 ~ /^0+:0000$/ { print "udp", $10, $2 }' "${udp[@]}" || exit 2
+  awk 'FNR > 1 && $4 == "00010000" { print "unix", $7, ($8 == "" ? "-" : $8) }' "$P/unix" || exit 2
+} | LC_ALL=C sort
+exit "${PIPESTATUS[0]}"

@@ -93,7 +93,9 @@ describe("the bash wrapper (D-1, D-9): when it starts the engine", () => {
   it("exact match (side by side, node 22): fenvix-run node with the mapped args, its exit stands", () => {
     // protects=D-1 all conditions met, D-2 mapping, D-8 side by side never gates; fails_when=the engine is not
     // started, the args are rewritten, or a red engine exit is replaced; no_claim=that the engine's verdict is right.
-    const m = machine({ engineExit: 1 });
+    // A real engine red (exit 1 with a failed test): since amendment 1 S1 an exit 1 with no failed test re-runs.
+    const red = join(mkdtempSync(join(tmpdir(), "fenvix-red-")), "s.json"); writeFileSync(red, JSON.stringify({ exit: 1, failed: ["a > b"] }));
+    const m = machine({ engineExit: 1, engineSummary: red });
     const r = step(m, "npx vitest run", [VITEST]);
     assert.equal(r.status, 1, r.out);
     assert.match(r.out, /STUB ENGINE ran/);
