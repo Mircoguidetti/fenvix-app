@@ -217,3 +217,19 @@ TEST_DATABASE_URL=postgresql://postgres@localhost:54329/gh_test npm run test:int
 cd ../infra/github-app && npm ci && FENVIX_ENGINE_CLI=/path/to/fenvix-engine-cli npm test     # at 028dfbf
 node github-app/scripts/hookup-build.ts docs/hookup-check/fixtures/*.yml
 ```
+
+## Amendment 1 (2026-12-04)
+
+Order: new-brain `specs/20261203-hookup-build.md` "Amendment 1"; sources `main-eng-review-runner-services-signal-20261204.md` ("Decision as patched") and `main-ceo-review-side-by-side-not-proven-20261204.md`.
+
+### D1a: hook paths (done, 8f350d7)
+
+- **The bug.** `install.sh` wired the hooks as `/opt/fenvix/bin/fenvix-job-completed` and `fenvix-job-started`, with no extension. The runner refuses such a path, and the refusal fails the job (actions/runner v2.329.0 `HostContext.cs:812-834`, read by the coordinator). So every job on an image machine would fail at "Set up runner". DECLARED.
+- **Fix.** The files are now `fenvix-job-started.sh` and `fenvix-job-completed.sh`, installed by `HOOKUP_FILES` as `/opt/fenvix/bin/fenvix-job-started.sh` and `/opt/fenvix/bin/fenvix-job-completed.sh`. `install.sh` deletes any existing `ACTIONS_RUNNER_HOOK_JOB_*` and `FENVIX_SPOOL` lines in the runner `.env` (as `fenvix`), then writes the `.sh` ones, so a second run leaves one copy of each.
+- **Test.** `infra/github-app/test/hook-paths.test.ts` checks two things:
+  - every `ACTIONS_RUNNER_HOOK_*` path that `install.sh` writes ends in `.sh` and is a `HOOKUP_FILES` destination;
+  - step 5 of `install.sh`, run twice on a `.env` that already has the old lines, leaves exactly the two `.sh` lines and one `FENVIX_SPOOL`.
+
+  Red at 9add584, green at 8f350d7. The infra suite passes 190/190. MEASURED.
+- **Still to see.** "Set up runner" succeeding on the P4 machine: UNKNOWN until the machine.
+- **Outside this block, not changed.** `infra/customer-mode/spike/build-guest.sh:36` also wires a hook with no extension (`/usr/local/sbin/fenvix-guest-job`).
