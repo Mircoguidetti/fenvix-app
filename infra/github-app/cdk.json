@@ -62,7 +62,7 @@
     "sideBySideSkipDailyCap": "30",
     "sideBySideInstanceType": "c6i.2xlarge",
     "sideBySideUsdPerHour": "0.3648",
-    "engineCliCommit": "f67be4a31f1a9cf4d4e048ab8b5ec2d58b8e0055",
+    "engineCliCommit": "05284baae2855bc6d3810f7ecc9383ce61486dfb",
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/aws-iam:minimizePolicies": true,
