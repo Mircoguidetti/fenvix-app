@@ -18,7 +18,8 @@ const install = readFileSync(join(FILES, "install.sh"), "utf8");
 
 describe("D1a: job hook paths", () => {
   it("every ACTIONS_RUNNER_HOOK_* path install.sh writes ends in .sh and is installed by HOOKUP_FILES", () => {
-    const paths = [...install.matchAll(/ACTIONS_RUNNER_HOOK_[A-Z_]+=([^\s\\"']+)/g)].map((m) => m[1]!);
+    // a written path (a directory and a file), not the `sed` pattern that deletes old lines ("=/d;")
+    const paths = [...install.matchAll(/ACTIONS_RUNNER_HOOK_[A-Z_]+=(\/[^\s\\"';/]*\/[^\s\\"';]+)/g)].map((m) => m[1]!);
     assert.deepEqual([...new Set(paths)].sort(), ["/opt/fenvix/bin/fenvix-job-completed.sh", "/opt/fenvix/bin/fenvix-job-started.sh"]);
     const dests = new Set(HOOKUP_FILES.map(([, d]) => d));
     for (const p of paths) {

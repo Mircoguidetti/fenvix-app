@@ -27,7 +27,7 @@ async function app(answers: number[]) {
 }
 
 function hook(spool: string, env: Record<string, string>) {
-  return execFileSync("bash", [join(FILES, "fenvix-job-completed")], { env: { PATH: process.env.PATH!, FENVIX_SPOOL: spool, ...env }, encoding: "utf8" });
+  return execFileSync("bash", [join(FILES, "fenvix-job-completed.sh")], { env: { PATH: process.env.PATH!, FENVIX_SPOOL: spool, ...env }, encoding: "utf8" });
 }
 
 /** One pass of the poster (async: the stand-in App runs in this process and must keep answering). */
@@ -43,7 +43,7 @@ async function poster(spool: string, url: string, tokenFile: string): Promise<st
 
 describe("runner machine scripts", () => {
   it("are valid bash (and pass shellcheck when it is installed)", () => {
-    const sh = ["install.sh", "fenvix-imds-block", "fenvix-register", "fenvix-summary-credential", "fenvix-job-completed", "fenvix-job-started", "fenvix-jit-prepare", "fenvix-job-done", "fenvix-idle-watchdog",
+    const sh = ["install.sh", "fenvix-imds-block", "fenvix-register", "fenvix-summary-credential", "fenvix-job-completed.sh", "fenvix-job-started.sh", "fenvix-jit-prepare", "fenvix-job-done", "fenvix-idle-watchdog",
       "fenvix-warmup", "fenvix-warmup-prepare", "fenvix-warmup-done", "fenvix-bash"];
     for (const f of sh) execFileSync("bash", ["-n", join(FILES, f)]);
     if (spawnSync("shellcheck", ["--version"]).status === 0) execFileSync("shellcheck", ["-s", "bash", ...sh.map((f) => join(FILES, f))]);

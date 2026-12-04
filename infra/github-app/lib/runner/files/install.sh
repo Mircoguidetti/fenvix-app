@@ -110,9 +110,12 @@ runuser -u fenvix -- env HOME="$RUNNER_HOME" FENVIX_HOME="$FENVIX_HOME" bash "$E
 
 log "5/5 job hooks, DOCKER_HOST, the bash wrapper first on the job PATH (bin/bash -> /opt/fenvix/bin/fenvix-bash, as fenvix)"
 # Written as `fenvix`, never by root: a file in the job user's directory may be a symlink by now (R-012 F5).
+# The hook paths end in .sh: the runner refuses any other and fails the job (amendment 1, D1a); old lines are replaced.
 # shellcheck disable=SC2016 # expanded by the inner sh, on purpose
 runuser -u fenvix -- env SPOOL="$SPOOL" ENV_FILE="$FENVIX_HOME/actions-runner/.env" sh -c '
-  grep -q "^ACTIONS_RUNNER_HOOK_JOB_COMPLETED=" "$ENV_FILE" 2>/dev/null || printf "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/fenvix/bin/fenvix-job-completed\nACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/fenvix/bin/fenvix-job-started\nFENVIX_SPOOL=%s\n" "$SPOOL" >>"$ENV_FILE"
+  touch "$ENV_FILE"
+  sed -i "/^ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/d; /^ACTIONS_RUNNER_HOOK_JOB_STARTED=/d; /^FENVIX_SPOOL=/d" "$ENV_FILE"
+  printf "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/fenvix/bin/fenvix-job-completed.sh\nACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/fenvix/bin/fenvix-job-started.sh\nFENVIX_SPOOL=%s\n" "$SPOOL" >>"$ENV_FILE"
   grep -q "^DOCKER_HOST=" "$ENV_FILE" || echo "DOCKER_HOST=unix:///run/fenvix-docker/docker.sock" >>"$ENV_FILE"
   ln -sfn /opt/fenvix/bin/fenvix-bash "$(dirname "$ENV_FILE")/../bin/bash"'
 systemctl daemon-reload

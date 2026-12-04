@@ -10,8 +10,6 @@ export const RUNNER_FILES: [string, string, string][] = [
   ["install.sh", "/opt/fenvix/install.sh", "0755"],
   ["fenvix-register", "/opt/fenvix/bin/fenvix-register", "0755"],
   ["fenvix-summary-credential", "/opt/fenvix/bin/fenvix-summary-credential", "0755"],
-  ["fenvix-job-completed", "/opt/fenvix/bin/fenvix-job-completed", "0755"],
-  ["fenvix-job-started", "/opt/fenvix/bin/fenvix-job-started", "0755"],
   ["fenvix-summary-poster", "/opt/fenvix/bin/fenvix-summary-poster", "0755"],
   ["fenvix-jit-prepare", "/opt/fenvix/bin/fenvix-jit-prepare", "0755"],
   ["fenvix-job-done", "/opt/fenvix/bin/fenvix-job-done", "0755"],
@@ -39,6 +37,10 @@ export const RUNNER_FILES: [string, string, string][] = [
 export const HOOKUP_FILES: [string, string, string][] = [
   // the metadata block (with the job user's subordinate ids since block D's review); install.sh enables its unit
   ["fenvix-imds-block", "/opt/fenvix/bin/fenvix-imds-block", "0755"],
+  // The runner refuses a hook path without .sh/.ps1/.js and fails the job (actions/runner v2.329.0
+  // HostContext.cs:812-834; amendment 1, D1a): both hooks are installed and wired as .sh.
+  ["fenvix-job-started.sh", "/opt/fenvix/bin/fenvix-job-started.sh", "0755"],
+  ["fenvix-job-completed.sh", "/opt/fenvix/bin/fenvix-job-completed.sh", "0755"],
   ["fenvix-bash", "/opt/fenvix/bin/fenvix-bash", "0755"],
   ["fenvix-step", "/opt/fenvix/bin/fenvix-step", "0755"],
   ["fenvix-dockerd.service", "/etc/systemd/system/fenvix-dockerd.service", "0644"],

@@ -321,7 +321,7 @@ describe("P6: the reviewer's fixtures as wrapper tests (each runs as the custome
 
 describe("job-completed hook and poster: `engine not used` reaches the App (D-4, D-11)", () => {
   function hook(m: M, spool: string, env: Record<string, string> = {}) {
-    return spawnSync("bash", [join(FILES, "fenvix-job-completed")], {
+    return spawnSync("bash", [join(FILES, "fenvix-job-completed.sh")], {
       env: { PATH: process.env.PATH!, FENVIX_SPOOL: spool, RUNNER_TEMP: m.temp, GITHUB_REPOSITORY_ID: "11", GITHUB_RUN_ID: "22", GITHUB_RUN_ATTEMPT: "1",
         GITHUB_REPOSITORY: "acme/shop", GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/ci.yml@refs/heads/main", GITHUB_JOB: "test", ...env },
       encoding: "utf8",
