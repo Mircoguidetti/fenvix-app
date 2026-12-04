@@ -16,6 +16,8 @@ import {
 } from "../../src/onboarding/workflow.ts";
 import { decodeTestSteps, encodeTestSteps, jobUserData } from "../../src/runners/launcher.ts";
 import { checkRunOutput, conclusionOf, prComment } from "../../src/results/render.ts";
+import { runStatus } from "../../src/results/status.ts";
+import { parseSummary } from "../../src/results/summary.ts";
 import { parseWork } from "../../src/work.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`../../../docs/hookup-check/fixtures/${name}`, import.meta.url), "utf8");
@@ -256,5 +258,52 @@ describe("engine not used (D-4, D-11): what the App publishes", () => {
     const w = parseWork({ kind: "summary", repositoryId: 1, runId: 2, runAttempt: 1, runnerName: "fenvix-j1", receiptsUrl: null, summary: null, engineNotUsed: "engine not used: node 20", switchOff: true });
     assert.deepEqual(w, { kind: "summary", repositoryId: 1, runId: 2, runAttempt: 1, runnerName: "fenvix-j1", receiptsUrl: null, summary: null, engineNotUsed: "engine not used: node 20", switchOff: true });
     assert.throws(() => parseWork({ kind: "summary", repositoryId: 1, runId: 2, runAttempt: 1, runnerName: "fenvix-j1", receiptsUrl: null, summary: null }));
+  });
+});
+
+// ------------------------------------------------------------------------------------------------ amendment 1
+describe("amendment 1, S1 (C12): side by side, the conclusion of the safe run", () => {
+  const pass = () => JSON.parse(readFileSync(new URL("../fixtures/runner/job3-warm-pass.summary.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  // the engine's incomplete verdict: exit 1, no failed test, NOT PROVEN (the reviewer's fixtures/runner-signal R1)
+  const incomplete = (safe: number, cause = "undeclared service") => ({ ...pass(), exit: 1, not_proven: 3, failed: [], safe_run: { exit: safe, engine_exit: 1, cause } });
+  it("the safe run green: success; the not-proven count and the cause are information", () => {
+    // protects=C12 (the customer never sees an uncertain result as the result) and bar 2 (no false red of ours);
+    // fails_when=an engine NOT PROVEN with a green safe run shows red; no_claim=-.
+    const s = parseSummary(incomplete(0));
+    assert.deepEqual(s.safeRun, { exit: 0, engineExit: 1, cause: "undeclared service" });
+    assert.equal(conclusionOf(s, "success"), "success");
+    assert.equal(runStatus("success", s), "passed");
+    const ctx = { repository: "acme/shop", headSha: "a".repeat(40), workflowName: "CI", jobName: "test", jobUrl: null, receiptsUrl: null, dashboardRunUrl: null, jobConclusion: "success" };
+    const out = checkRunOutput(s, ctx);
+    assert.match(out.title, /ran as written: passed/);
+    assert.match(out.title, /3 not proven by the engine \(undeclared service\)/);
+  });
+  it("the safe run red: failure, never green (C12)", () => {
+    const s = parseSummary(incomplete(1, "the run had the control `time` off"));
+    assert.equal(conclusionOf(s, "success"), "failure");
+    assert.equal(runStatus("success", s), "failed");
+  });
+  it("no safe run: as before (an engine NOT PROVEN is a failure; a real engine red stays red)", () => {
+    const s = parseSummary({ ...pass(), exit: 1, not_proven: 1, failed: [] });
+    assert.equal(s.safeRun, null);
+    assert.equal(conclusionOf(s, "success"), "failure");
+  });
+  it("a malformed safe_run is never green", () => {
+    for (const bad of [{ exit: "0" }, { exit: -1 }, "x", { engine_exit: 1 }]) {
+      const s = parseSummary({ ...pass(), exit: 1, not_proven: 1, failed: [], safe_run: bad });
+      assert.equal(conclusionOf(s, "success"), "failure", JSON.stringify(bad));
+    }
+  });
+});
+
+describe("amendment 1, D1b: the learned job_services flag travels to the machine", () => {
+  const steps: TestStepRecord[] = [{ workflow: ".github/workflows/ci.yml", job: "test", command: "npx vitest run", runner: "vitest", args: ["run"], reason: null, wd: "", path: "move" }];
+  it("encodeTestSteps carries job_services", () => {
+    assert.equal(decodeTestSteps(encodeTestSteps("acme/shop", steps, false, true))[0]!.job_services, true);
+    assert.equal(decodeTestSteps(encodeTestSteps("acme/shop", steps, false))[0]!.job_services, false);
+  });
+  it("a queued summary Work may carry jobServices", () => {
+    const w = parseWork({ kind: "summary", repositoryId: 1, runId: 2, runAttempt: 1, runnerName: "r", receiptsUrl: null, summary: null, engineNotUsed: "engine not used: not proven: undeclared service", jobServices: true });
+    assert.equal((w as { jobServices?: boolean }).jobServices, true);
   });
 });

@@ -104,4 +104,22 @@ describe("the hookup: test steps to the machine, engine not used back to the com
     assert.equal((await post({ engineNotUsed: "the engine ran fine" })).statusCode, 422);
     assert.equal((await post({ engineNotUsed: "engine not used: " + "x".repeat(400) })).statusCode, 422);
   });
+
+  it("amendment 1, D1b: 'undeclared service' sets the learned job_services flag, keeps the switch, and every launch carries it", async () => {
+    // protects=D1b: a miss costs one run as written plus the flag, never the parallel switch; fails_when=the switch
+    // goes off for this cause, or the flag does not reach the next machine; no_claim=-.
+    await admin.query("update gh_repositories set parallel_switch_on = true, job_services = false where repository_id = $1", [REPOS.shop.id]);
+    const res = await h.app.fastify.inject({
+      method: "POST", url: "/v1/runner/summaries", headers: { authorization: `Bearer ${runnerCredential("fenvix-m1", REPOS.shop.id)}`, "content-type": "application/json" },
+      payload: { repositoryId: REPOS.shop.id, runId: 9502, runAttempt: 1, runnerName: "fenvix-m1", engineNotUsed: "engine not used: not proven: undeclared service; the step ran again as written; the job's services are declared from the next run", switchOff: false, jobServices: true },
+    });
+    await h.app.service.idle();
+    assert.equal(res.statusCode, 202, res.body);
+    assert.deepEqual((await admin.query("select parallel_switch_on, job_services from gh_repositories where repository_id = $1", [REPOS.shop.id])).rows[0], { parallel_switch_on: true, job_services: true });
+    const sha = "c".repeat(40);
+    h.gh.addRun("acme/shop", 9503, { event: "push", headSha: sha, headBranch: "main", message: "x" });
+    await h.send("workflow_job", workflowJob("queued", { id: 953, runId: 9503, sha, branch: "main" }));
+    assert.equal(decodeTestSteps(launcher.launches.at(-1)!.testSteps!)[0]!.job_services, true);
+  });
 });
+

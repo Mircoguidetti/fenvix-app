@@ -496,3 +496,226 @@ describe("code review round 2 (new-brain review-block-d-code-round-2.md)", () =>
     assert.equal(notUsed(m), "engine not used: an exported shell function is set (BASH_FUNC_npx%%)\n");
   });
 });
+
+// ------------------------------------------------------------------------------------------------ amendment 1
+// new-brain specs/20261203-hookup-build.md "Amendment 1"; main-eng-review-runner-services-signal-20261204.md "Decision
+// as patched" (D0, D1, D1b, D2, S1); main-ceo-review-side-by-side-not-proven-20261204.md (C12).
+
+type Row = [state: string, local: string, remote: string, inode: number];
+/** A /proc root: net/tcp, udp, unix (and tcp6/udp6 when given), in the kernel's column layout. */
+function procRoot(o: { tcp?: Row[]; udp?: Row[]; tcp6?: Row[]; udp6?: Row[]; unix?: [flags: string, inode: number, path: string][]; noTcp?: boolean }): string {
+  const root = mkdtempSync(join(tmpdir(), "fenvix-proc-")); mkdirSync(join(root, "net"));
+  const inet = (rows: Row[]) => "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+    + rows.map(([st, l, r, ino], i) => `   ${i}: ${l} ${r} ${st} 00000000:00000000 00:00000000 00000000  1001        0 ${ino} 1 0000000000000000 100 0 0 10 0`).join("\n") + "\n";
+  if (!o.noTcp) writeFileSync(join(root, "net", "tcp"), inet(o.tcp ?? []));
+  writeFileSync(join(root, "net", "udp"), inet(o.udp ?? []));
+  if (o.tcp6) writeFileSync(join(root, "net", "tcp6"), inet(o.tcp6));
+  if (o.udp6) writeFileSync(join(root, "net", "udp6"), inet(o.udp6));
+  writeFileSync(join(root, "net", "unix"), "Num       RefCount Protocol Flags    Type St Inode Path\n"
+    + (o.unix ?? []).map(([f, ino, p]) => `0000000000000000: 00000002 00000000 ${f} 0001 01 ${ino} ${p}`).join("\n") + "\n");
+  return root;
+}
+const MACHINE_OWN: Row[] = [["0A", "0100007F:1F90", "00000000:0000", 1001]];             // the machine's own listener
+const MACHINE_UNIX: [string, number, string][] = [["00010000", 2001, "/run/fenvix-docker/docker.sock"]];
+
+/** A machine whose fenvix-run stub also logs FENVIX_JOB_SERVICES; a docker stub (STUB_DOCKER: ids, or "hang"). */
+function sigMachine(o: { engineExit?: number; engineSummary?: string | null; node?: number } = {}) {
+  const m = machine(o);
+  const run = join(m.home, "bin", "fenvix-run");
+  writeFileSync(run, readFileSync(run, "utf8").replace(`{ printf 'cwd=%s\\n' "$PWD";`, `{ printf 'jobsvc=%s\\n' "\${FENVIX_JOB_SERVICES-<unset>}"; printf 'cwd=%s\\n' "$PWD";`));
+  writeFileSync(join(m.tools, "docker"), `#!/usr/bin/env bash
+echo "$*" >>"${m.root}/docker.calls"
+case "\${STUB_DOCKER:-}" in hang) sleep 30 ;; fail) exit 1 ;; "") exit 0 ;; *) printf '%s\\n' \${STUB_DOCKER} ;; esac
+`);
+  chmodSync(join(m.tools, "docker"), 0o755);
+  return m;
+}
+/** The job-started hook, as the runner runs it at job start: writes the baseline. */
+function jobStarted(m: M, proc: string) {
+  return spawnSync("bash", [join(FILES, "fenvix-job-started.sh")], { env: { PATH: "/usr/bin:/bin", HOME: m.root, RUNNER_TEMP: m.temp, FENVIX_PROC_ROOT: proc }, encoding: "utf8" });
+}
+const jobsvc = (m: M) => engineArgs(m).find((l) => l.startsWith("jobsvc="))!.slice("jobsvc=".length);
+const SIG = (proc: string, extra: Record<string, string> = {}) => ({ env: { FENVIX_PROC_ROOT: proc, FENVIX_SIGNAL_ON: "1", ...extra } });
+
+describe("amendment 1, D1: the services signal (FENVIX_JOB_SERVICES)", () => {
+  const base = () => procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX });
+  it("the job-started hook writes the baseline snapshot to $RUNNER_TEMP/fenvix-listeners.base", () => {
+    const m = sigMachine(); const p = base();
+    assert.equal(jobStarted(m, p).status, 0);
+    assert.equal(readFileSync(join(m.temp, "fenvix-listeners.base"), "utf8"), "tcp 1001 0100007F:1F90\nunix 2001 /run/fenvix-docker/docker.sock\n");
+  });
+  it("step 5: no new listener and no container: no variable", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    const r = step(m, "npx vitest run", [VITEST], SIG(p));
+    assert.equal(jobsvc(m), "<unset>");
+    assert.match(r.out, /\[fenvix\] services: listeners=0 containers=0 baseline=present/);
+  });
+  it("step 5: a TCP listener opened after the baseline: the variable is set", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    const now = procRoot({ tcp: [...MACHINE_OWN, ["0A", "0100007F:1538", "00000000:0000", 1002]], unix: MACHINE_UNIX });
+    const r = step(m, "npx vitest run", [VITEST], SIG(now));
+    assert.equal(jobsvc(m), "1");
+    assert.match(r.out, /services: listeners=1 containers=0 baseline=present/);
+  });
+  it("step 5: a Unix listener opened after the baseline: the variable is set", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    step(m, "npx vitest run", [VITEST], SIG(procRoot({ tcp: MACHINE_OWN, unix: [...MACHINE_UNIX, ["00010000", 2002, "/var/run/postgresql/.s.PGSQL.5432"]] })));
+    assert.equal(jobsvc(m), "1");
+  });
+  it("step 5: a running container: the variable is set (and counted)", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    const r = step(m, "npx vitest run", [VITEST], SIG(p, { STUB_DOCKER: "abc123 def456" }));
+    assert.equal(jobsvc(m), "2");
+    assert.match(r.out, /services: listeners=0 containers=2 baseline=present/);
+  });
+  it("docker ps on the rootless socket, and on a job-set DOCKER_HOST when that differs", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    step(m, "npx vitest run", [VITEST], SIG(p, { DOCKER_HOST: "unix:///var/run/docker.sock" }));
+    const calls = readFileSync(join(m.root, "docker.calls"), "utf8").trim().split("\n").sort();
+    assert.deepEqual(calls, ["-H unix:///run/fenvix-docker/docker.sock ps -q", "-H unix:///var/run/docker.sock ps -q"]);
+  });
+  it("step 5: no baseline file: the variable is set, baseline=missing", () => {
+    const m = sigMachine();
+    const r = step(m, "npx vitest run", [VITEST], SIG(base()));
+    assert.equal(jobsvc(m), "1");
+    assert.match(r.out, /services: listeners=0 containers=0 baseline=missing/);
+  });
+  it("step 5: a listener present at the baseline (the machine's own): no variable", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    step(m, "npx vitest run", [VITEST], SIG(p));
+    assert.equal(jobsvc(m), "<unset>");
+  });
+  it("D2: a client-only connection gives no variable", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    step(m, "npx vitest run", [VITEST], SIG(procRoot({ tcp: [...MACHINE_OWN, ["01", "0100007F:9C40", "0100007F:1538", 1003]], unix: MACHINE_UNIX })));
+    assert.equal(jobsvc(m), "<unset>");
+  });
+  it("D2: an unreadable /proc/net/tcp sets the variable", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    step(m, "npx vitest run", [VITEST], SIG(procRoot({ noTcp: true, unix: MACHINE_UNIX })));
+    assert.equal(jobsvc(m), "1");
+  });
+  it("D2: a /proc root with no tcp6 and no udp6 gives no variable (not a failed read)", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    step(m, "npx vitest run", [VITEST], SIG(p));
+    assert.equal(jobsvc(m), "<unset>");
+    const m6 = sigMachine(); jobStarted(m6, procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX, tcp6: [], udp6: [] }));
+    step(m6, "npx vitest run", [VITEST], SIG(procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX, tcp6: [["0A", "00000000000000000000000001000000:1538", "00000000000000000000000000000000:0000", 1004]], udp6: [] })));
+    assert.equal(jobsvc(m6), "1", "a tcp6 listener counts");
+  });
+  it("D2: a UDP server opened after the baseline sets the variable; a connected UDP socket does not", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    step(m, "npx vitest run", [VITEST], SIG(procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX, udp: [["07", "0100007F:B79F", "00000000:0000", 1005]] })));
+    assert.equal(jobsvc(m), "1");
+    const m2 = sigMachine(); jobStarted(m2, base());
+    step(m2, "npx vitest run", [VITEST], SIG(procRoot({ tcp: MACHINE_OWN, unix: MACHINE_UNIX, udp: [["01", "0100007F:B7A0", "0100007F:0035", 1006]] })));
+    assert.equal(jobsvc(m2), "<unset>");
+  });
+  it("D2: docker ps timing out (5 s) or failing sets the variable", () => {
+    for (const d of ["hang", "fail"]) {
+      const m = sigMachine(); const p = base(); jobStarted(m, p);
+      step(m, "npx vitest run", [VITEST], SIG(p, { STUB_DOCKER: d }));
+      assert.equal(jobsvc(m), "1", d);
+    }
+  });
+  it("D2: an inherited FENVIX_JOB_SERVICES is unset when nothing is found", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    step(m, "npx vitest run", [VITEST], SIG(p, { FENVIX_JOB_SERVICES: "7" }));
+    assert.equal(jobsvc(m), "<unset>");
+  });
+  it("D1b/D2: the learned flag at launch (job_services) sets the variable whatever the snapshot finds", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], SIG(p));
+    assert.equal(jobsvc(m), "1");
+    assert.match(r.out, /services: listeners=0 containers=0 baseline=present/);
+  });
+  it("D0: with FENVIX_SIGNAL_ON unset, the variable is never exported (and an inherited one is unset); the line is still logged", () => {
+    const m = sigMachine(); jobStarted(m, base());
+    const now = procRoot({ tcp: [...MACHINE_OWN, ["0A", "0100007F:1538", "00000000:0000", 1002]], unix: MACHINE_UNIX });
+    const r = step(m, "npx vitest run", [{ ...VITEST, job_services: true } as Step], { env: { FENVIX_PROC_ROOT: now, FENVIX_JOB_SERVICES: "3" } });
+    assert.equal(jobsvc(m), "<unset>");
+    assert.match(r.out, /services: listeners=1 containers=0 baseline=present/);
+  });
+  it("a plain call is not touched: no snapshot, no docker call", () => {
+    const m = sigMachine(); const p = base(); jobStarted(m, p);
+    step(m, "npm ci", [VITEST], SIG(p, { STUB_DOCKER: "abc" }));
+    assert.equal(existsSync(join(m.root, "docker.calls")), false);
+  });
+});
+
+describe("amendment 1, D1b and S1: undeclared service, and the safe re-run in side by side", () => {
+  const UNDECLARED = () => { const f = join(mkdtempSync(join(tmpdir(), "fenvix-ud-")), "s.json"); writeFileSync(f, JSON.stringify({ exit: 1, failed: [], not_proven: 3, status: { passed: 3, failed: 0, not_proven: 3, undeclared_service: true } })); return f; };
+  it("D1b: move path, the engine's 'undeclared service': runs as written, the learned flag is written, the switch stays on", () => {
+    const m = sigMachine({ engineExit: 1, engineSummary: UNDECLARED() });
+    const r = step(m, "npx vitest run", [{ ...VITEST, path: "move", switch_on: true }]);
+    assert.match(r.out, /PLAIN npx vitest run/); assert.equal(r.status, 0);
+    assert.equal(existsSync(m.switchOff), false);
+    assert.ok(existsSync(join(m.temp, "fenvix", "job-services")));
+    assert.equal(notUsed(m), "engine not used: not proven: undeclared service; the step ran again as written; the job's services are declared from the next run\n");
+  });
+  it("D1b: every other incomplete cause still switches off (move path)", () => {
+    const m = sigMachine({ engineExit: 2 });
+    step(m, "npx vitest run", [{ ...VITEST, path: "move", switch_on: true }]);
+    assert.ok(existsSync(m.switchOff));
+    assert.equal(existsSync(join(m.temp, "fenvix", "job-services")), false);
+  });
+  for (const [what, exit, summary] of [["exit 2", 2, null], ["exit 1 with no failed test", 1, "np"], ["undeclared service", 1, "ud"]] as const) {
+    it(`S1: side by side, ${what}: the step runs again as written, its exit is the step's, no switch-off, safe_run in the summary`, () => {
+      for (const plainExit of [0, 1]) {
+        const np = join(mkdtempSync(join(tmpdir(), "fenvix-np-")), "s.json"); writeFileSync(np, JSON.stringify({ exit: 1, failed: [], not_proven: 1, provable_absent: "the run had the control `time` off" }));
+        const m = sigMachine({ engineExit: exit, engineSummary: summary === "np" ? np : summary === "ud" ? UNDECLARED() : null });
+        const r = step(m, "npx vitest run", [VITEST], { env: { STUB_NPX_EXIT: String(plainExit) } });
+        assert.match(r.out, /STUB ENGINE ran[\s\S]*PLAIN npx vitest run/);
+        assert.equal(r.status, plainExit);
+        assert.equal(existsSync(m.switchOff), false);
+        if (summary) {
+          const s = JSON.parse(readFileSync(join(m.temp, "fenvix", "summary.json"), "utf8"));
+          assert.deepEqual(s.safe_run, { exit: plainExit, engine_exit: exit, cause: summary === "ud" ? "undeclared service" : "the run had the control `time` off" });
+        } else {
+          assert.equal(existsSync(join(m.temp, "fenvix", "summary.json")), false);
+          assert.match(notUsed(m)!, /^engine not used: the engine's verdict was incomplete \(exit 2\); the step ran again as written\n$/);
+        }
+        if (summary === "ud") assert.ok(existsSync(join(m.temp, "fenvix", "job-services")));
+      }
+    });
+  }
+  it("S1: side by side, a real engine red (exit 1 with a failed test) stands: no re-run", () => {
+    const red = join(mkdtempSync(join(tmpdir(), "fenvix-red-")), "s.json"); writeFileSync(red, JSON.stringify({ exit: 1, failed: ["a > b"] }));
+    const m = sigMachine({ engineExit: 1, engineSummary: red });
+    const r = step(m, "npx vitest run", [VITEST]);
+    assert.equal(r.status, 1); assert.doesNotMatch(r.out, /PLAIN/);
+  });
+  it("D1b: the job-completed hook posts jobServices (summary or not-used), never switchOff for it", () => {
+    const m = machine(); const spool = join(m.root, "spool"); mkdirSync(spool);
+    mkdirSync(join(m.temp, "fenvix"), { recursive: true });
+    writeFileSync(m.notUsed, "engine not used: not proven: undeclared service; the step ran again as written; the job's services are declared from the next run\n");
+    writeFileSync(join(m.temp, "fenvix", "job-services"), "");
+    spawnSync("bash", [join(FILES, "fenvix-job-completed.sh")], { env: { PATH: process.env.PATH!, FENVIX_SPOOL: spool, RUNNER_TEMP: m.temp, GITHUB_REPOSITORY_ID: "11", GITHUB_RUN_ID: "22", GITHUB_RUN_ATTEMPT: "1" }, encoding: "utf8" });
+    const [s] = readdirSync(spool).map((f) => JSON.parse(readFileSync(join(spool, f), "utf8")));
+    assert.equal(s.switchOff, false); assert.equal(s.jobServices, true);
+    const m2 = machine(); const spool2 = join(m2.root, "spool"); mkdirSync(spool2);
+    mkdirSync(join(m2.temp, "fenvix"), { recursive: true });
+    writeFileSync(join(m2.temp, "fenvix", "summary.json"), JSON.stringify({ exit: 1, safe_run: { exit: 0 } }));
+    writeFileSync(join(m2.temp, "fenvix", "job-services"), "");
+    spawnSync("bash", [join(FILES, "fenvix-job-completed.sh")], { env: { PATH: process.env.PATH!, FENVIX_SPOOL: spool2, RUNNER_TEMP: m2.temp, GITHUB_REPOSITORY_ID: "11", GITHUB_RUN_ID: "22", GITHUB_RUN_ATTEMPT: "1" }, encoding: "utf8" });
+    const [s2] = readdirSync(spool2).map((f) => JSON.parse(readFileSync(join(spool2, f), "utf8")));
+    assert.equal(s2.jobServices, true); assert.deepEqual(s2.summary.safe_run, { exit: 0 });
+  });
+  it("D1b: the poster sends jobServices", async () => {
+    const { createServer } = await import("node:http");
+    const got: Record<string, unknown>[] = [];
+    const srv = createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { got.push(JSON.parse(b)); res.writeHead(202).end("{}"); }); });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/v1/runner/summaries`;
+    const m = machine(); const spool = join(m.root, "spool"); mkdirSync(spool);
+    writeFileSync(join(spool, "11-22-1-a.json"), JSON.stringify({ repositoryId: 11, runId: 22, runAttempt: 1, engineNotUsed: "engine not used: not proven: undeclared service", switchOff: false, jobServices: true }));
+    writeFileSync(join(spool, "11-22-1-b.json"), JSON.stringify({ repositoryId: 11, runId: 22, runAttempt: 1, summary: { exit: 0 }, jobServices: true }));
+    const token = join(m.root, "token"); writeFileSync(token, "fxr1.a.b");
+    const { execFile } = await import("node:child_process");
+    await new Promise<void>((resolve, reject) => execFile("python3", ["-I", join(FILES, "fenvix-summary-poster")], {
+      env: { PATH: process.env.PATH!, FENVIX_SUMMARIES_URL: url, FENVIX_RUNNER_NAME: "fenvix-j1", FENVIX_TOKEN_FILE: token, FENVIX_SPOOL: spool, FENVIX_POSTER_ONCE: "1" },
+    }, (e) => (e ? reject(e) : resolve())));
+    await new Promise((r) => srv.close(r));
+    assert.deepEqual(got.map((g) => g.jobServices), [true, true]);
+  });
+});
