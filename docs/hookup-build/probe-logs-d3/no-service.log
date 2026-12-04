@@ -1,0 +1,241 @@
+﻿2026-12-04T17:49:06.9747279Z Current runner version: '2.338.2'
+2026-12-04T17:49:06.9766783Z ##[group]Runner Image Provisioner
+2026-12-04T17:49:06.9767467Z Hosted Compute Agent
+2026-12-04T17:49:06.9767900Z Version: 20261111.635
+2026-12-04T17:49:06.9768354Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T17:49:06.9769225Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T17:49:06.9769739Z Worker ID: {a1c64102-e541-404d-b286-a5c8b2b3fef8}
+2026-12-04T17:49:06.9770264Z Region: us-west-2
+2026-12-04T17:49:06.9770642Z Cloud: AWS
+2026-12-04T17:49:06.9771039Z ##[endgroup]
+2026-12-04T17:49:06.9772067Z ##[group]Operating System
+2026-12-04T17:49:06.9772515Z Ubuntu
+2026-12-04T17:49:06.9772897Z 24.04.5
+2026-12-04T17:49:06.9773251Z LTS
+2026-12-04T17:49:06.9773632Z ##[endgroup]
+2026-12-04T17:49:06.9774013Z ##[group]Runner Image
+2026-12-04T17:49:06.9774421Z Image: ubuntu-24.04
+2026-12-04T17:49:06.9774842Z Version: 20261129.29.1
+2026-12-04T17:49:06.9775769Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T17:49:06.9776849Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T17:49:06.9777522Z ##[endgroup]
+2026-12-04T17:49:06.9778398Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T17:49:06.9780333Z Contents: read
+2026-12-04T17:49:06.9780752Z Metadata: read
+2026-12-04T17:49:06.9781164Z Packages: read
+2026-12-04T17:49:06.9781591Z ##[endgroup]
+2026-12-04T17:49:06.9783092Z Secret source: Actions
+2026-12-04T17:49:06.9783732Z Cache mode: write
+2026-12-04T17:49:06.9784221Z Prepare workflow directory
+2026-12-04T17:49:07.0015392Z Prepare all required actions
+2026-12-04T17:49:07.0052306Z Getting action download info
+2026-12-04T17:49:07.3504642Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-04T17:49:07.8682793Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-04T17:49:08.1489331Z Complete job name: no-service
+2026-12-04T17:49:08.2085736Z ##[group]Run actions/checkout@v4
+2026-12-04T17:49:08.2086390Z with:
+2026-12-04T17:49:08.2086854Z   repository: Mircoguidetti/fenvix-hookup-test
+2026-12-04T17:49:08.2090331Z   token: ***
+2026-12-04T17:49:08.2090725Z   ssh-strict: true
+2026-12-04T17:49:08.2091095Z   ssh-user: git
+2026-12-04T17:49:08.2091460Z   persist-credentials: true
+2026-12-04T17:49:08.2091890Z   clean: true
+2026-12-04T17:49:08.2092288Z   sparse-checkout-cone-mode: true
+2026-12-04T17:49:08.2092719Z   fetch-depth: 1
+2026-12-04T17:49:08.2093084Z   fetch-tags: false
+2026-12-04T17:49:08.2093451Z   show-progress: true
+2026-12-04T17:49:08.2093860Z   lfs: false
+2026-12-04T17:49:08.2094225Z   submodules: false
+2026-12-04T17:49:08.2094600Z   set-safe-directory: true
+2026-12-04T17:49:08.2095030Z   allow-unsafe-pr-checkout: false
+2026-12-04T17:49:08.2095784Z ##[endgroup]
+2026-12-04T17:49:10.4097064Z Syncing repository: Mircoguidetti/fenvix-hookup-test
+2026-12-04T17:49:10.4098469Z ##[group]Getting Git version info
+2026-12-04T17:49:10.4099492Z Working directory is '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-04T17:49:10.4100229Z [command]/usr/bin/git version
+2026-12-04T17:49:10.5336097Z git version 2.56.1
+2026-12-04T17:49:10.5350010Z ##[endgroup]
+2026-12-04T17:49:10.5360668Z Temporarily overriding HOME='/home/runner/work/_temp/b7a56f46-f834-492f-9965-c6f6654d8e72' before making global git config changes
+2026-12-04T17:49:10.5361416Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T17:49:10.5364756Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T17:49:10.5831577Z Deleting the contents of '/home/runner/work/fenvix-hookup-test/fenvix-hookup-test'
+2026-12-04T17:49:10.5834640Z ##[group]Initializing the repository
+2026-12-04T17:49:10.5840172Z [command]/usr/bin/git init /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T17:49:10.6352252Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T17:49:10.6353336Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T17:49:10.6353854Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T17:49:10.6354319Z hint: call:
+2026-12-04T17:49:10.6354600Z hint:
+2026-12-04T17:49:10.6354958Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T17:49:10.6355317Z hint:
+2026-12-04T17:49:10.6355666Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T17:49:10.6356128Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T17:49:10.6356539Z hint:
+2026-12-04T17:49:10.6356854Z hint: 	git branch -m <name>
+2026-12-04T17:49:10.6357171Z hint:
+2026-12-04T17:49:10.6357536Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T17:49:10.6364137Z Initialized empty Git repository in /home/runner/work/fenvix-hookup-test/fenvix-hookup-test/.git/
+2026-12-04T17:49:10.6375477Z [command]/usr/bin/git remote add origin https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-04T17:49:10.6425104Z ##[endgroup]
+2026-12-04T17:49:10.6425837Z ##[group]Disabling automatic garbage collection
+2026-12-04T17:49:10.6427967Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T17:49:10.6452718Z ##[endgroup]
+2026-12-04T17:49:10.6453444Z ##[group]Setting up auth
+2026-12-04T17:49:10.6458432Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T17:49:10.6488442Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T17:49:10.8300640Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T17:49:10.8330532Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T17:49:10.8487614Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T17:49:10.8515771Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T17:49:10.8668968Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T17:49:10.8698530Z ##[endgroup]
+2026-12-04T17:49:10.8699283Z ##[group]Fetching the repository
+2026-12-04T17:49:10.8708304Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1c0631ea6276269f79a4c6c99f0be355f985a601:refs/remotes/origin/main
+2026-12-04T17:49:11.2632707Z From https://github.com/Mircoguidetti/fenvix-hookup-test
+2026-12-04T17:49:11.2634365Z  * [new ref]         1c0631ea6276269f79a4c6c99f0be355f985a601 -> origin/main
+2026-12-04T17:49:11.2636440Z ##[endgroup]
+2026-12-04T17:49:11.2637035Z ##[group]Determining the checkout info
+2026-12-04T17:49:11.2637644Z ##[endgroup]
+2026-12-04T17:49:11.2642323Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T17:49:11.2697119Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T17:49:11.2721016Z ##[group]Checking out the ref
+2026-12-04T17:49:11.2730493Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T17:49:11.2780603Z Switched to a new branch 'main'
+2026-12-04T17:49:11.2784779Z branch 'main' set up to track 'origin/main'.
+2026-12-04T17:49:11.2788283Z ##[endgroup]
+2026-12-04T17:49:11.2819712Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T17:49:11.2839808Z 1c0631ea6276269f79a4c6c99f0be355f985a601
+2026-12-04T17:49:11.3021914Z ##[group]Run bash probe/machine-signal.sh
+2026-12-04T17:49:11.3022400Z [36;1mbash probe/machine-signal.sh[0m
+2026-12-04T17:49:11.5738499Z shell: /usr/bin/bash -e {0}
+2026-12-04T17:49:11.5739298Z ##[endgroup]
+2026-12-04T17:49:18.2996535Z baseline: 49 rows
+2026-12-04T17:49:18.3000864Z tcp 9514 3500007F:0035
+2026-12-04T17:49:18.3001227Z tcp 9516 3600007F:0035
+2026-12-04T17:49:18.3001586Z tcp 9831 00000000:0016
+2026-12-04T17:49:18.3001923Z tcp 9833 00000000000000000000000000000000:0016
+2026-12-04T17:49:18.3002299Z udp 10553 0100007F:0143
+2026-12-04T17:49:18.3002709Z udp 10554 00000000000000000000000001000000:0143
+2026-12-04T17:49:18.3003086Z udp 9513 3500007F:0035
+2026-12-04T17:49:18.3003491Z udp 9515 3600007F:0035
+2026-12-04T17:49:18.3003755Z udp 9751 4084000A:0044
+2026-12-04T17:49:18.3004056Z unix 10634 /run/user/1001/bus
+2026-12-04T17:49:18.3004447Z unix 10635 /run/user/1001/gnupg/S.dirmngr
+2026-12-04T17:49:18.3004935Z unix 10637 /run/user/1001/gnupg/S.gpg-agent.browser
+2026-12-04T17:49:18.3005568Z unix 10639 /run/user/1001/gnupg/S.gpg-agent.extra
+2026-12-04T17:49:18.3005881Z unix 10641 /run/user/1001/gnupg/S.gpg-agent
+2026-12-04T17:49:18.3006197Z unix 10643 /run/user/1001/gnupg/S.keyboxd
+2026-12-04T17:49:18.3006543Z unix 10645 /run/user/1001/pk-debconf-socket
+2026-12-04T17:49:18.3006871Z unix 10647 /run/user/1001/snapd-session-agent.socket
+2026-12-04T17:49:18.3007190Z unix 10852 /var/run/docker/metrics.sock
+2026-12-04T17:49:18.3007511Z unix 11070 /var/run/docker/libnetwork/79e8901255cb.sock
+2026-12-04T17:49:18.3007832Z unix 11535 /run/php/php8.3-fpm.sock
+2026-12-04T17:49:18.3008144Z unix 12105 /tmp/dotnet-diagnostic-1975-10169-socket
+2026-12-04T17:49:18.3008453Z unix 12305 /run/containerd/containerd.sock.ttrpc
+2026-12-04T17:49:18.3009118Z unix 12307 /run/containerd/containerd.sock
+2026-12-04T17:49:18.3009433Z unix 12831 /tmp/dotnet-diagnostic-1994-10357-socket
+2026-12-04T17:49:18.3009747Z unix 3033 /run/acpid.socket
+2026-12-04T17:49:18.3010024Z unix 3034 /run/dbus/system_bus_socket
+2026-12-04T17:49:18.3010284Z unix 3036 /run/docker.sock
+2026-12-04T17:49:18.3010619Z unix 3037 @ISCSIADM_ABSTRACT_NAMESPACE
+2026-12-04T17:49:18.3010967Z unix 3038 /run/lxd-installer.socket
+2026-12-04T17:49:18.3011555Z unix 3039 /run/podman/podman.sock
+2026-12-04T17:49:18.3011918Z unix 3041 /run/snapd.socket
+2026-12-04T17:49:18.3012251Z unix 3043 /run/snapd-snap.socket
+2026-12-04T17:49:18.3012814Z unix 3048 /run/uuidd/request
+2026-12-04T17:49:18.3013139Z unix 5339 /run/lvm/lvmpolld.socket
+2026-12-04T17:49:18.3013420Z unix 5341 @/org/kernel/linux/storage/multipathd
+2026-12-04T17:49:18.3013781Z unix 5344 /run/systemd/coredump
+2026-12-04T17:49:18.3014043Z unix 5346 /run/systemd/fsck.progress
+2026-12-04T17:49:18.3014340Z unix 5352 /run/systemd/journal/stdout
+2026-12-04T17:49:18.3014774Z unix 5356 /run/udev/control
+2026-12-04T17:49:18.3015149Z unix 5389 /run/systemd/journal/io.systemd.journal
+2026-12-04T17:49:18.3015494Z unix 5701 /run/systemd/io.systemd.sysext
+2026-12-04T17:49:18.3015838Z unix 7692 /run/irqbalance/irqbalance988.sock
+2026-12-04T17:49:18.3016181Z unix 8020 /run/user/1001/systemd/private
+2026-12-04T17:49:18.3016469Z unix 8863 /run/user/1001/gnupg/S.gpg-agent.ssh
+2026-12-04T17:49:18.3016784Z unix 9517 /run/systemd/resolve/io.systemd.Resolve
+2026-12-04T17:49:18.3017128Z unix 9518 /run/systemd/resolve/io.systemd.Resolve.Monitor
+2026-12-04T17:49:18.3017458Z unix 991 /run/systemd/private
+2026-12-04T17:49:18.3017747Z unix 993 /run/systemd/userdb/io.systemd.DynamicUser
+2026-12-04T17:49:18.3018045Z unix 994 /run/systemd/io.systemd.ManagedOOM
+2026-12-04T17:49:18.3107367Z ##[group]Run actions/setup-node@v4
+2026-12-04T17:49:18.3107717Z with:
+2026-12-04T17:49:18.3107960Z   node-version: 22
+2026-12-04T17:49:18.3108181Z   cache: npm
+2026-12-04T17:49:18.3108399Z   always-auth: false
+2026-12-04T17:49:18.3109058Z   check-latest: false
+2026-12-04T17:49:18.3111047Z   token: ***
+2026-12-04T17:49:18.3111307Z env:
+2026-12-04T17:49:18.3111529Z   FENVIX_HOME: /home/runner/fx
+2026-12-04T17:49:18.3111783Z   FENVIX_SIGNAL_ON: 1
+2026-12-04T17:49:18.3112185Z   FENVIX_DOCKER_SOCKET: unix:///var/run/docker.sock
+2026-12-04T17:49:18.3123043Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS1zZXJ2aWNlcy55bWwiLCJqb2IiOiJzZXJ2aWNlcy1wb3N0Z3JlcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoiZG9ja2VyLXJ1bi1yZWRpcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoibm8tc2VydmljZSIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfV0=
+2026-12-04T17:49:18.3134188Z ##[endgroup]
+2026-12-04T17:49:18.4962712Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-04T17:49:18.4966349Z (node:2387) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T17:49:18.4967168Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T17:49:18.4968445Z ##[group]Environment details
+2026-12-04T17:49:21.7079313Z node: v22.23.5
+2026-12-04T17:49:21.7079902Z npm: 10.9.9
+2026-12-04T17:49:21.7080220Z yarn: 1.22.22
+2026-12-04T17:49:21.7081011Z ##[endgroup]
+2026-12-04T17:49:21.7095215Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-04T17:49:21.9052296Z /home/runner/.npm
+2026-12-04T17:49:22.1971812Z npm cache is not found
+2026-12-04T17:49:22.2080036Z ##[group]Run npm ci
+2026-12-04T17:49:22.2080348Z [36;1mnpm ci[0m
+2026-12-04T17:49:22.3544149Z shell: /home/runner/fx/bin/bash -e {0}
+2026-12-04T17:49:22.3544745Z env:
+2026-12-04T17:49:22.3545115Z   FENVIX_HOME: /home/runner/fx
+2026-12-04T17:49:22.3545482Z   FENVIX_SIGNAL_ON: 1
+2026-12-04T17:49:22.3545863Z   FENVIX_DOCKER_SOCKET: unix:///var/run/docker.sock
+2026-12-04T17:49:22.3566498Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS1zZXJ2aWNlcy55bWwiLCJqb2IiOiJzZXJ2aWNlcy1wb3N0Z3JlcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoiZG9ja2VyLXJ1bi1yZWRpcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoibm8tc2VydmljZSIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfV0=
+2026-12-04T17:49:22.3586120Z ##[endgroup]
+2026-12-04T17:49:24.3414654Z 
+2026-12-04T17:49:24.3422545Z added 53 packages, and audited 54 packages in 2s
+2026-12-04T17:49:24.3422981Z 
+2026-12-04T17:49:24.3423249Z 16 packages are looking for funding
+2026-12-04T17:49:24.3423702Z   run `npm fund` for details
+2026-12-04T17:49:24.3470238Z 
+2026-12-04T17:49:24.3471171Z 3 vulnerabilities (1 moderate, 2 critical)
+2026-12-04T17:49:24.3471803Z 
+2026-12-04T17:49:24.3472411Z To address all issues, run:
+2026-12-04T17:49:24.3472955Z   npm audit fix --force
+2026-12-04T17:49:24.3473237Z 
+2026-12-04T17:49:24.3473495Z Run `npm audit` for details.
+2026-12-04T17:49:24.3689627Z ##[group]Run node --test nt/sum.test.js
+2026-12-04T17:49:24.3689966Z [36;1mnode --test nt/sum.test.js[0m
+2026-12-04T17:49:24.3691476Z shell: /home/runner/fx/bin/bash -e {0}
+2026-12-04T17:49:24.3691736Z env:
+2026-12-04T17:49:24.3691956Z   FENVIX_HOME: /home/runner/fx
+2026-12-04T17:49:24.3692199Z   FENVIX_SIGNAL_ON: 1
+2026-12-04T17:49:24.3692513Z   FENVIX_DOCKER_SOCKET: unix:///var/run/docker.sock
+2026-12-04T17:49:24.3703316Z   FENVIX_TEST_STEPS_B64: W3sid29ya2Zsb3ciOiIuZ2l0aHViL3dvcmtmbG93cy9wcm9iZS1zZXJ2aWNlcy55bWwiLCJqb2IiOiJzZXJ2aWNlcy1wb3N0Z3JlcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoiZG9ja2VyLXJ1bi1yZWRpcyIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfSx7IndvcmtmbG93IjoiLmdpdGh1Yi93b3JrZmxvd3MvcHJvYmUtc2VydmljZXMueW1sIiwiam9iIjoibm8tc2VydmljZSIsImNvbW1hbmQiOiJub2RlIC0tdGVzdCBudC9zdW0udGVzdC5qcyIsInJ1bm5lciI6Im5vZGUtdGVzdCIsImFyZ3MiOlsibnQvc3VtLnRlc3QuanMiXSwicmVhc29uIjpudWxsLCJ3ZCI6IiIsInBhdGgiOiJzaWRlLWJ5LXNpZGUiLCJyZXBvc2l0b3J5IjoiTWlyY29ndWlkZXR0aS9mZW52aXgtaG9va3VwLXRlc3QiLCJzd2l0Y2hfb24iOmZhbHNlLCJqb2Jfc2VydmljZXMiOmZhbHNlfV0=
+2026-12-04T17:49:24.3714543Z ##[endgroup]
+2026-12-04T17:49:24.5822199Z [fenvix] services: listeners=0 containers=0 baseline=present
+2026-12-04T17:49:24.5823308Z [fenvix] the test step runs through the fenvix engine: fenvix-run node --runner node-test
+2026-12-04T17:49:24.5828943Z [probe] fenvix-run (stub) received FENVIX_JOB_SERVICES=<unset>
+2026-12-04T17:49:24.6165946Z Post job cleanup.
+2026-12-04T17:49:24.7108056Z (node:2497) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T17:49:24.7109339Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T17:49:24.7263365Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/fenvix-hookup-test/fenvix-hookup-test --files-from manifest.txt --use-compress-program zstdmt
+2026-12-04T17:49:25.0658082Z (node:2497) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-04T17:49:26.0602581Z Sent 9542803 of 9542803 (100.0%), 9.1 MBs/sec
+2026-12-04T17:49:26.5829239Z Cache saved with the key: node-cache-Linux-x64-npm-644628c25f372fc59306979074df7b3a46e507f7c39396eeedb88b7b8016483f
+2026-12-04T17:49:26.5940541Z Post job cleanup.
+2026-12-04T17:49:26.6634576Z [command]/usr/bin/git version
+2026-12-04T17:49:26.6664986Z git version 2.56.1
+2026-12-04T17:49:26.6691212Z Temporarily overriding HOME='/home/runner/work/_temp/3e098ee6-f5b1-4d88-a47d-e64bd179d792' before making global git config changes
+2026-12-04T17:49:26.6692656Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T17:49:26.6693783Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fenvix-hookup-test/fenvix-hookup-test
+2026-12-04T17:49:26.6724028Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T17:49:26.6747878Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T17:49:26.6920306Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T17:49:26.6949818Z http.https://github.com/.extraheader
+2026-12-04T17:49:26.6972808Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-04T17:49:26.6974835Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T17:49:26.7139557Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T17:49:26.7162547Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T17:49:26.7469616Z Cleaning up orphan processes
+2026-12-04T17:49:26.7750868Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

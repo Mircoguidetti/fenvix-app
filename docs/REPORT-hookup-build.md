@@ -233,3 +233,50 @@ Order: new-brain `specs/20261203-hookup-build.md` "Amendment 1"; sources `main-e
   Red at 9add584, green at 8f350d7. The infra suite passes 190/190. MEASURED.
 - **Still to see.** "Set up runner" succeeding on the P4 machine: UNKNOWN until the machine.
 - **Outside this block, not changed.** `infra/customer-mode/spike/build-guest.sh:36` also wires a hook with no extension (`/usr/local/sbin/fenvix-guest-job`).
+
+### D1, D1b, S1, D0, D2 (b469826) and D3 (amendment 1)
+
+Tests first: `5534b5c` (red), build `b469826`. All MEASURED:
+- infra: `FENVIX_ENGINE_CLI=<engine 028dfbf> npm test` 215/215;
+- App unit: 285/285;
+- App integration (scratch Postgres 16, migrations through 0023 twice): 191/191;
+- shellcheck: clean.
+
+| Item | Built | Tests (`hookup-wrapper.test.ts` "amendment 1"; App `hookup.test.ts`) |
+|---|---|---|
+| **D1, the snapshot** | `fenvix-listeners` (new, in `HOOKUP_FILES`) prints one sorted line per socket, `<kind> <inode> <address>`: TCP state `0A` from `net/tcp` (and `tcp6` when present); UDP state `07` with an all-zero remote from `net/udp` (and `udp6`); Unix flag `00010000` from `net/unix`. Exit 2 when `tcp`, `udp` or `unix` cannot be read. `FENVIX_PROC_ROOT` replaces `/proc` for fixtures. `fenvix-job-started.sh` writes `$RUNNER_TEMP/fenvix-listeners.base`; a failed read leaves no baseline. Before the engine, `fenvix-bash` takes the same snapshot (`comm -13` against the baseline) and adds `docker ps -q` (`timeout 5`) on the rootless socket (`FENVIX_DOCKER_SOCKET`, default `unix:///run/fenvix-docker/docker.sock`) and on a job-set `DOCKER_HOST` when it differs. It logs `[fenvix] services: listeners=<n> containers=<n> baseline=present\|missing`. A count ≥ 1, a failed read (an unreadable table, no baseline, `docker ps` failing or timing out) or the learned flag sets `FENVIX_JOB_SERVICES=<count>` (at least 1). Otherwise it is unset explicitly. The safe re-run never gets the variable. | The plan's step 5 cases (no new listener; a TCP listener; a Unix listener; a container, counted; no baseline; the machine's own listener). The D2 cases: a client-only connection; an unreadable `net/tcp`; no `tcp6`/`udp6` (not a failed read; a `tcp6` listener counts); a UDP server (a connected UDP socket does not count); `docker ps` hanging (5 s) or failing; an inherited `FENVIX_JOB_SERVICES` unset; the learned flag. Also: both docker hosts queried; a plain call takes no snapshot. |
+| **D0, the gate** | The export happens only with `FENVIX_SIGNAL_ON=1`. Otherwise the variable is unset, even an inherited one; the log line is printed either way. **To turn it on** after the coordinator says C2 has passed: set `FENVIX_MACHINE_FENVIX_SIGNAL_ON=1` on the App. `machineEnv` already passes every `FENVIX_MACHINE_<NAME>` to the machine's `runner.env` as `<NAME>`, so no code change is needed. It is off today. | "with FENVIX_SIGNAL_ON unset, the variable is never exported" |
+| **D1b, learned declaration** | `fenvix-step judge` reads the engine's `summary.json`. When `status.undeclared_service` is true (the engine on `claude/exam-machine` e84c4d5 writes it, `node/src/session.js`), it writes `$RUNNER_TEMP/fenvix/job-services`. On the move path the not-used line is then "not proven: undeclared service; the step ran again as written; the job's services are declared from the next run", with **no `switch-off`**; every other incomplete cause still switches off. The hook posts `jobServices: true` (with the summary, or with the not-used line), and so does the poster. The App sets `gh_repositories.job_services = true` (migration `0023_job_services.sql`, default false) and leaves `parallel_switch_on` as it is. Every launch carries `job_services` in `FENVIX_TEST_STEPS_B64`, and the matcher passes it to the wrapper (`fx_job_services`). | Wrapper: undeclared service on the move path (flag written, no switch-off); another cause still switches off; hook and poster carry `jobServices`. App integration: the post sets the flag, keeps the switch on, and the next launch carries `job_services: true`. |
+| **S1 (C12), the safe re-run in side by side** | `judge` runs on both paths. In side by side, an incomplete verdict (exit 2, or exit 1 with no failed test) runs the step again as written; that run's exit is the step's, and no `switch-off` is written. `summary.json` stays, and `fenvix-step safe-ran` adds `safe_run: {exit, engine_exit, cause}`, where the cause is "undeclared service", the engine's `provable_absent`, or `exit <n>`. With no summary, the not-used line says so. In the App, `parseSummary` reads `safeRun`. `conclusionOf` (render.ts) and `runStatus` take the result from it: exit 0 is success/passed, anything else is failure/failed, never green. The title says "ran as written: passed\|failed · N not proven by the engine (cause)": the count and cause are information. A malformed `safe_run` is ignored, so the engine's own fields decide and it is never green. A real engine red (exit 1 with a failed test) stands, as before. | Wrapper: side by side with exit 2, exit 1 with no failed test, and undeclared service, each with the safe run green and red; a real red stands. App unit: green and red safe runs, no safe run, malformed `safe_run`. |
+| **D2** | All of the above were written first (red at 5534b5c). | — |
+| **D1a** | See the D1a section above. | `hook-paths.test.ts` |
+
+**Tests changed by the amendment** (the old premise no longer holds):
+- the wrapper test "exact match (side by side) ... its exit stands" now uses a real engine red (exit 1 with a failed test), because exit 1 with no failed test now re-runs (S1);
+- three tests that compare a launch's step entry exactly now include `job_services: false`.
+
+**Differences from the decision, stated:**
+1. "Every launch carries the flag" is done by adding `job_services` to each `FENVIX_TEST_STEPS_B64` entry (like `switch_on`), not as a separate variable.
+2. `FENVIX_DOCKER_SOCKET` names the machine's own Docker socket. The default is our rootless one; the hosted probe points it at `/var/run/docker.sock`.
+3. With no baseline, `listeners=` is 0, because there is nothing to diff against, and the signal is set.
+4. The S1 cause text is the engine's own: "undeclared service", the `provable_absent` sentence, or the exit code.
+
+**D3, the GitHub-hosted probe.** MEASURED in `fenvix-hookup-test` 1c0631e, `probe-services.yml`, run 47391053986 (Ubuntu 24.04, runner 2.338.x). The logs are in `docs/hookup-build/probe-logs-d3/`.
+- **Setup.** `probe/machine-signal.sh` pins the wrapper, matcher, snapshot and hook files to fenvix-app b469826. A hosted runner runs no job hook, so the baseline is written by the job's first step, after `services:` are up. `fenvix-run` is a **stub** that prints the `FENVIX_JOB_SERVICES` it receives: this probe measures the signal, not the engine. `FENVIX_SIGNAL_ON=1` is set for the probe only.
+
+| Job | Log line | The engine (stub) received | Expected | Result |
+|---|---|---|---|---|
+| `services: postgres` (ports 5432) | `listeners=0 containers=1 baseline=present` | `FENVIX_JOB_SERVICES=1` | containers ≥ 1 | pass |
+| `docker run -d redis:7` in a step | `listeners=1 containers=1 baseline=present` | `FENVIX_JOB_SERVICES=2` | containers ≥ 1 | pass |
+| no service (`setup-node` with `cache: npm`, `npm ci`) | `listeners=0 containers=0 baseline=present` | unset | nothing | pass: no false signal from the npm cache |
+
+For postgres, the listener on 5432 was already up when the hosted runner's baseline step ran, so it is in the baseline; the container counts. On our machine the job-started hook runs before "Initialize containers", so the 5432 listener would be new too. That is DECLARED (actions/runner `JobExtension.cs:271-299`, read by the reviewer), and P4 measures it.
+
+**Still waiting for a machine (P4), as before:**
+- the `.sh` hooks run, and "Set up runner" succeeds;
+- the hook's order against "Initialize containers";
+- `services: postgres` with `ports:` gives a new tcp or tcp6 row and `docker ps -q` of at least 1 on the rootless socket.
+
+**Not done here:**
+- D0 stays off until the coordinator says C2 has passed.
+- The engine's acceptance of a declared service job (its gate) belongs to the exam's branch, not to this block.
